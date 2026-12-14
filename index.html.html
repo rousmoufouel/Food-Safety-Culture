@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Food Safety Dungeon - Ligne de production</title>
+
+<style>
+* { box-sizing: border-box; }
+
+:root {
+    --ink: #203b35;
+    --deep: #183c36;
+    --panel: #f4edcf;
+    --panel-edge: #344f3c;
+    --mint: #b6d88b;
+    --gold: #f4ce69;
+}
+
+body {
+    margin: 0;
+    padding: 12px 10px 24px;
+    background:
+        linear-gradient(135deg, rgba(20,65,48,.94), rgba(34,91,58,.94)),
+        repeating-linear-gradient(45deg, #27583c 0 8px, #2d6542 8px 16px);
+    color: #fff7d6;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    text-align: center;
+    image-rendering: pixelated;
+}
+
+h1 {
+    color: #f7dc83;
+    text-shadow: 3px 3px 0 #294a38, 5px 5px 0 #142e2a;
+    letter-spacing: 1px;
+    font-size: clamp(22px, 4vw, 34px);
+    margin: 12px 0 6px;
+}
+
+#subtitle, #instructions {
+    color: #e2edc2;
+    margin: 10px auto;
+    max-width: 760px;
+    text-shadow: 1px 2px #173b2d;
+}
+
+#stats {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 14px auto;
+    font-size: 15px;
+}
+
+#stats span {
+    background: #f4edcf;
+    color: #29483b;
+    border: 3px solid #344f3c;
+    box-shadow: 0 3px 0 #142f29, inset 0 0 0 2px #d5c99d;
+    border-radius: 3px;
+    padding: 8px 12px;
+}
+
+#stats strong { color: #a34c35; }
+
+#audio-toggle {
+    background: #f4edcf;
+    color: #29483b;
+    border: 3px solid #344f3c;
+    box-shadow: 0 3px 0 #142f29, inset 0 0 0 2px #d5c99d;
+    border-radius: 3px;
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#audio-toggle:hover {
+    background: #e9e0b8;
+}
+
+#audio-toggle.muted {
+    background: #dcd5b8;
+    color: #6a5d4f;
+}
+
+#game-container {
+    display: flex;
+    justify-content: center;
+    margin: 12px auto;
+    max-width: 100%;
+}
+
+canvas {
+    display: block;
+    background: #2b4442;
+    border: 6px solid #e8d69b;
+    outline: 4px solid #294c3a;
+    border-radius: 2px;
+    box-shadow: 0 8px 0 rgba(12,35,27,.45), 0 0 0 2px #152f29;
+    max-width: 100%;
+    height: auto;
+    cursor: pointer;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+#controls {
+    display: grid;
+    grid-template-columns: repeat(3, 58px);
+    gap: 6px;
+    justify-content: center;
+    margin: 18px auto;
+}
+
+#controls button {
+    background: linear-gradient(#e9d99f 0 45%, #c5b77e 46% 100%);
+    color: #29483b;
+    border: 3px solid #344f3c;
+    border-radius: 3px;
+    box-shadow: 0 3px 0 #142f29;
+    font-size: 23px;
+    font-weight: bold;
+    padding: 8px;
+    cursor: pointer;
+}
+
+#controls button:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #142f29;
+    background: #f7dc83;
+}
+
+#overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 28, 25, .78);
+    z-index: 10;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+}
+
+#panel {
+    background: #f4edcf;
+    color: #29483b;
+    border: 5px solid #344f3c;
+    outline: 3px solid #e8d69b;
+    border-radius: 4px;
+    padding: 22px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 0 rgba(10,28,25,.5), inset 0 0 0 3px #d8c99a;
+    text-align: left;
+}
+
+#panel h2 {
+    color: #a34c35;
+    margin-top: 0;
+    text-shadow: 1px 1px #e6d9ad;
+}
+
+#panel p { line-height: 1.5; }
+
+.game-over-splash {
+    text-align: center;
+    padding: 18px 10px;
+}
+
+.game-over-title {
+    color: #d93025;
+    font-weight: 900;
+    font-size: clamp(32px, 7vw, 46px);
+    letter-spacing: 2px;
+    line-height: 1.1;
+    margin: 0 0 10px;
+    text-shadow: 2px 2px 0 rgba(40, 10, 10, 0.25);
+}
+
+.game-over-sub {
+    font-size: 12px;
+    color: #5a4b3c;
+    margin: 0;
+}
+
+.machine-tip {
+    background: #e7e2c2;
+    border-left: 4px solid #3e784c;
+    padding: 10px 12px;
+    margin: 10px 0;
+    border-radius: 2px;
+}
+
+.answer {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin: 9px 0;
+    background: #e5dfbd;
+    border: 2px solid #536e4b;
+    color: #29483b;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 15px;
+    text-align: left;
+    box-shadow: 0 2px 0 #a9a078;
+}
+
+.hygiene-choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+}
+.hygiene-choice {
+    min-width: 0;
+    min-height: 142px;
+    margin: 0;
+    padding: 9px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    text-align: center;
+    line-height: 1.3;
+    font-size: 13px;
+}
+.hygiene-drawing {
+    width: 66px;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f7f1d9;
+    border: 2px solid #a9a078;
+    border-radius: 8px;
+    font-size: 36px;
+    line-height: 1;
+    box-shadow: inset 0 -4px 0 rgba(41,72,59,.08);
+}
+.hygiene-choice:hover .hygiene-drawing { background: #fff9df; transform: translateY(-2px); }
+@media (max-width: 430px) {
+    .hygiene-choices { grid-template-columns: 1fr; }
+    .hygiene-choice { min-height: 76px; flex-direction: row; text-align: left; justify-content: flex-start; }
+    .hygiene-drawing { flex: 0 0 58px; width: 58px; height: 54px; font-size: 31px; }
+}
+
+.answer:hover {
+    background: #d3e6a8;
+    border-color: #3e784c;
+}
+
+.answer:disabled { opacity: .6; cursor: default; }
+
+.main-button {
+    padding: 12px 20px;
+    background: #78b95b;
+    color: #173b2d;
+    border: 3px solid #344f3c;
+    border-radius: 3px;
+    box-shadow: 0 3px 0 #203b35;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+#feedback {
+    font-weight: bold;
+    min-height: 25px;
+    color: #29483b;
+}
+
+.good { color: #327b45; }
+.bad { color: #b33f35; }
+
+#timer {
+    display: inline-block;
+    min-width: 72px;
+    padding: 4px 12px;
+    font-size: 38px;
+    font-weight: bold;
+    color: #8b5a16;
+    background: #f7dc83;
+    border: 3px solid #8b5a16;
+    box-shadow: 0 3px 0 #c6a65b;
+    text-align: center;
+    margin: 15px 0;
+}
+
+#timer.danger {
+    color: #fff;
+    background: #c94d3f;
+    border-color: #7d302b;
+    animation: pulse .5s infinite alternate;
+}
+
+@keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.08); }
+}
+
+#progress {
+    color: #537b42;
+    font-size: 13px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+@media (max-width: 520px) {
+    body { padding-left: 6px; padding-right: 6px; }
+    #stats { gap: 6px; }
+    #stats span, #audio-toggle { padding: 7px 9px; font-size: 13px; }
+    #panel { padding: 17px; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏭 THE FOOD SAFETY DUNGEON</h1>
+<p id="subtitle">Cloisons d'une seule épaisseur entre chaque salle : Zone 1 → 2 → 3 → 4 → 5, escalier 🪜 vers Zone 6 → 7 → 8 → 9 → 10 !</p>
+
+<div id="stats">
+    <span>🏢 Étage : <strong id="floor-label">1er étage</strong></span>
+    <span>⭐ Score : <strong id="score">0</strong></span>
+    <span>❤️ Vies : <strong id="lives">3</strong></span>
+    <span>🗝️ Salles : <strong id="keys">0 / 10</strong></span>
+    <button id="audio-toggle" type="button" onclick="toggleAudio()">🔊 Son : ON</button>
+</div>
+
+<div id="game-container">
+    <canvas id="world" width="672" height="576"></canvas>
+</div>
+
+<p id="instructions">
+    Déplacement : flèches directionnelles ou ZQSD • Clique ou avance vers une machine pour découvrir son rôle.<br>
+    Résous le problème d'hygiène (!), réponds à la question de la porte pour l'ouvrir, puis franchis-la vers la salle suivante.
+</p>
+
+<div id="controls">
+    <span></span>
+    <button onclick="move(0,-1)">▲</button>
+    <span></span>
+    <button onclick="move(-1,0)">◀</button>
+    <button onclick="move(0,1)">▼</button>
+    <button onclick="move(1,0)">▶</button>
+</div>
+
+<div id="overlay">
+    <div id="panel">
+        <h2 id="modal-title"></h2>
+        <div id="modal-content"></div>
+        <div id="feedback"></div>
+        <div id="modal-buttons"></div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("world");
+const ctx = canvas.getContext("2d");
+
+// --- MOTEUR AUDIO CHIPTUNE (STYLE POKÉMON ÉMÉRAUDE) & BRUITAGES ---
+const soundEngine = (() => {
+    let audioCtx = null;
+    let enabled = true;
+    let musicTimer = null;
+    let stepIdx = 0;
+
+    // Mélodie enjouée inspirée de l'aventure GBA (Littleroot / Route 101 vibe en Fa majeur)
+    // Fréquences en Hz (0 = silence)
+    const LEAD = [
+        523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 659.25,
+        523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 0,
+        587.33, 698.46, 880.00, 987.77, 880.00, 698.46, 659.25, 783.99,
+        659.25, 587.33, 523.25, 587.33, 523.25, 0,      392.00, 440.00
+    ];
+
+    const BASS = [
+        130.81, 0, 196.00, 0, 130.81, 0, 196.00, 0,
+        130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0,
+        146.83, 0, 220.00, 0, 174.61, 0, 196.00, 0,
+        130.81, 0, 196.00, 0, 130.81, 0, 98.00, 0
+    ];
+
+    const ARP = [
+        261.63, 329.63, 392.00, 329.63, 261.63, 329.63, 392.00, 329.63,
+        261.63, 329.63, 392.00, 523.25, 440.00, 392.00, 329.63, 261.63,
+        293.66, 349.23, 440.00, 349.23, 293.66, 349.23, 392.00, 493.88,
+        261.63, 293.66, 329.63, 293.66, 261.63, 196.00, 261.63, 329.63
+    ];
+
+    function ensureCtx() {
+        if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+    }
+
+    function playTone(freq, dur, type = "square", gainPeak = 0.04, delay = 0, slideTo = null) {
+        if (!enabled || !freq) return;
+        const ac = ensureCtx();
+        if (!ac) return;
+
+        const now = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        }
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainPeak, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+    }
+
+    function tickMusic() {
+        if (!enabled || !audioCtx || audioCtx.state !== "running") return;
+        const fast = typeof smoke !== "undefined" && smoke.in && smoke.state === "running";
+        const pitchMult = fast ? 1.12 : 1.0;
+        const idx = stepIdx % LEAD.length;
+        const stepDur = fast ? 0.135 : 0.165;
+
+        const leadF = LEAD[idx] * pitchMult;
+        const bassF = BASS[idx] * pitchMult;
+        const arpF = ARP[idx] * pitchMult;
+
+        if (leadF) playTone(leadF, stepDur * 0.85, "square", fast ? 0.024 : 0.019);
+        if (bassF) playTone(bassF, stepDur * 1.1, "triangle", 0.036);
+        if (arpF && idx % 2 === 1) playTone(arpF, stepDur * 0.6, "pulse" in OscillatorNode.prototype ? "square" : "triangle", 0.009);
+
+        stepIdx++;
+    }
+
+    function startMusic() {
+        if (!enabled) return;
+        ensureCtx();
+        if (musicTimer) return;
+        musicTimer = setInterval(tickMusic, 165);
+    }
+
+    function setEnabled(val) {
+        enabled = val;
+        const btn = document.getElementById("audio-toggle");
+        if (btn) {
+            btn.textContent = enabled ? "🔊 Son : ON" : "🔇 Son : OFF";
+            btn.classList.toggle("muted", !enabled);
+        }
+        if (enabled) {
+            startMusic();
+        } else if (musicTimer) {
+            clearInterval(musicTimer);
+            musicTimer = null;
+        }
+    }
+
+    function toggle() {
+        setEnabled(!enabled);
+        if (enabled) sfx.good();
+    }
+
+    const sfx = {
+        step() {
+            startMusic();
+            playTone(210, 0.045, "triangle", 0.025, 0, 145);
+        },
+        inspect() {
+            startMusic();
+            playTone(660, 0.06, "square", 0.035, 0);
+            playTone(880, 0.08, "square", 0.035, 0.06);
+        },
+        good() {
+            startMusic();
+            playTone(523.25, 0.08, "square", 0.045, 0);
+            playTone(659.25, 0.08, "square", 0.045, 0.08);
+            playTone(783.99, 0.14, "square", 0.045, 0.16);
+        },
+        bad() {
+            startMusic();
+            playTone(240, 0.12, "sawtooth", 0.04, 0, 170);
+            playTone(170, 0.16, "sawtooth", 0.04, 0.12, 120);
+        },
+        door() {
+            startMusic();
+            playTone(440, 0.07, "square", 0.04, 0);
+            playTone(554.37, 0.07, "square", 0.04, 0.07);
+            playTone(659.25, 0.07, "square", 0.04, 0.14);
+            playTone(880, 0.18, "square", 0.045, 0.21);
+        },
+        stairs() {
+            startMusic();
+            playTone(392, 0.06, "triangle", 0.05, 0, 587);
+            playTone(587, 0.09, "triangle", 0.05, 0.06, 784);
+        },
+        bonus() {
+            startMusic();
+            playTone(587.33, 0.07, "square", 0.04, 0);
+            playTone(783.99, 0.07, "square", 0.04, 0.07);
+            playTone(987.77, 0.07, "square", 0.04, 0.14);
+            playTone(1174.66, 0.16, "square", 0.045, 0.21);
+        },
+        gameOver() {
+            playTone(392.00, 0.16, "sawtooth", 0.045, 0, 349.23);
+            playTone(329.63, 0.16, "sawtooth", 0.045, 0.17, 293.66);
+            playTone(261.63, 0.20, "sawtooth", 0.045, 0.34, 220.00);
+            playTone(196.00, 0.38, "triangle", 0.05, 0.55, 130.81);
+        }
+    };
+
+    return { startMusic, toggle, sfx };
+})();
+
+function toggleAudio() {
+    soundEngine.toggle();
+}
+
+document.addEventListener("pointerdown", () => soundEngine.startMusic(), { once: true });
+document.addEventListener("keydown", () => soundEngine.startMusic(), { once: true });
+
+const GRID_W = 21;
+const GRID_H = 20;
+const T = 32;
+const VIEW_COLS = 21;
+const VIEW_ROWS = 18;
+
+const ROOM_SPECS = [
+    // --- 1ER ÉTAGE (Zones 1 à 5) ---
+    {
+        id: 0, floor: 1, label: "ZONE 1 — SAS LAVAGE", zoneType: "sas",
+        x1: 1, y1: 1, x2: 8, y2: 7,
+        door: { x: 9, y: 4 },
+        wall: { axis: "v", x: 9, from: 1, to: 8 },
+        extraWalls: [{ axis: "h", y: 8, from: 1, to: 8 }],
+        marker: [3, 3],
+        culdesac: { x1: 1, y1: 6, x2: 3, y2: 7, wallX: 3, openY: 7, bonusX: 2, bonusY: 7, label: "Sas & brossage" }
+    },
+    {
+        id: 1, floor: 1, label: "ZONE 2 — PRÉPARATION 1", zoneType: "prep",
+        x1: 10, y1: 1, x2: 19, y2: 7,
+        door: { x: 14, y: 8 },
+        wall: { axis: "h", y: 8, from: 9, to: 19 },
+        marker: [12, 3],
+        culdesac: { x1: 17, y1: 1, x2: 19, y2: 3, wallX: 17, openY: 2, bonusX: 18, bonusY: 2, label: "Audit d'hygiène" }
+    },
+    {
+        id: 2, floor: 1, label: "ZONE 3 — CHAMBRE FROIDE", zoneType: "cold",
+        x1: 10, y1: 9, x2: 19, y2: 13,
+        door: { x: 9, y: 11 },
+        wall: { axis: "v", x: 9, from: 9, to: 13 },
+        marker: [15, 11],
+        culdesac: null
+    },
+    {
+        id: 3, floor: 1, label: "ZONE 4 — CUISSON & VAPEUR", zoneType: "prep",
+        x1: 1, y1: 9, x2: 8, y2: 13,
+        door: { x: 4, y: 14 },
+        wall: { axis: "h", y: 14, from: 1, to: 19 },
+        marker: [5, 11],
+        culdesac: { x1: 1, y1: 12, x2: 3, y2: 13, wallX: 3, openY: 13, bonusX: 2, bonusY: 13, label: "Contrôle des lots" }
+    },
+    {
+        id: 4, floor: 1, label: "ZONE 5 — ESCALIER RDC", zoneType: "allergen",
+        x1: 1, y1: 15, x2: 19, y2: 18,
+        door: null,
+        wall: null,
+        stairs: { x: 16, y: 17, targetFloor: 0, targetX: 3, targetY: 3 },
+        marker: [7, 17],
+        culdesac: { x1: 1, y1: 16, x2: 3, y2: 18, wallX: 3, openY: 17, bonusX: 2, bonusY: 17, label: "Isolement allergènes" }
+    },
+
+    // --- REZ-DE-CHAUSSÉE (Zones 6 à 10) ---
+    {
+        id: 5, floor: 0, label: "ZONE 6 — CONDITIONNEMENT", zoneType: "pack",
+        x1: 1, y1: 1, x2: 9, y2: 7,
+        door: { x: 10, y: 4 },
+        wall: { axis: "v", x: 10, from: 1, to: 8 },
+        extraWalls: [{ axis: "h", y: 8, from: 1, to: 9 }],
+        stairs: { x: 3, y: 3, targetFloor: 1, targetX: 16, targetY: 17 },
+        marker: [6, 5],
+        culdesac: { x1: 1, y1: 6, x2: 3, y2: 7, wallX: 3, openY: 7, bonusX: 2, bonusY: 7, label: "Séparation allergènes" }
+    },
+    {
+        id: 6, floor: 0, label: "ZONE 7 — STOCKAGE FROID", zoneType: "cold",
+        x1: 11, y1: 1, x2: 19, y2: 7,
+        door: { x: 15, y: 8 },
+        wall: { axis: "h", y: 8, from: 10, to: 19 },
+        marker: [13, 3],
+        culdesac: null
+    },
+    {
+        id: 7, floor: 0, label: "ZONE 8 — ÉTIQUETAGE & DLC", zoneType: "pack",
+        x1: 11, y1: 9, x2: 19, y2: 13,
+        door: { x: 10, y: 11 },
+        wall: { axis: "v", x: 10, from: 9, to: 13 },
+        extraWalls: [{ axis: "h", y: 14, from: 12, to: 19 }],
+        marker: [16, 11],
+        culdesac: { x1: 17, y1: 12, x2: 19, y2: 13, wallX: 17, openY: 13, bonusX: 18, bonusY: 13, label: "Vérification DLC" }
+    },
+    {
+        id: 8, floor: 0, label: "ZONE 9 — CONTRÔLE QUALITÉ", zoneType: "dispatch",
+        x1: 1, y1: 9, x2: 9, y2: 13,
+        door: { x: 5, y: 14 },
+        wall: { axis: "h", y: 14, from: 1, to: 11 },
+        marker: [6, 11],
+        culdesac: { x1: 1, y1: 12, x2: 3, y2: 13, wallX: 3, openY: 13, bonusX: 2, bonusY: 13, label: "Échantillon témoin" }
+    },
+    {
+        id: 9, floor: 0, label: "ZONE 10 — QUAI EXPÉDITION", zoneType: "dispatch",
+        x1: 1, y1: 15, x2: 10, y2: 18,
+        door: { x: 11, y: 17 },
+        wall: { axis: "v", x: 11, from: 15, to: 18 },
+        marker: [6, 17],
+        culdesac: { x1: 1, y1: 16, x2: 3, y2: 18, wallX: 3, openY: 17, bonusX: 2, bonusY: 17, label: "Préparation audit" }
+    }
+];
+
+const BREAK_ROOM_BOUNDS = { floor: 0, x1: 12, y1: 15, x2: 19, y2: 18 };
+const SMOKE_DOOR_POS = { floor: 0, x: 19, y: 17 };
+
+const MACHINE_INFO = {
+    wash_sas: {
+        icon: "🚿",
+        name: "Station de Sas & Lavage",
+        zone: "Zone 1 — Sas lavage",
+        role: "Permet le lavage et la désinfection des mains ainsi que la séparation des tenues avant d'entrer en zone de production.",
+        safetyTip: "Se laver les mains avec du savon et sécher soigneusement avant d'enfiler des gants propres."
+    },
+    prep_line: {
+        icon: "🔪",
+        name: "Table & Ligne de Préparation",
+        zone: "Zone 2 — Préparation 1",
+        role: "Poste de travail en inox dédié à la découpe, au parage et à la préparation primaire des matières premières.",
+        safetyTip: "Maintenir les surfaces propres, désinfectées et exemptes de tout résidu ou objet étranger."
+    },
+    cold_unit: {
+        icon: "❄️",
+        name: "Armoire Chambre Froide",
+        zone: "Zone 3 — Chambre froide",
+        role: "Maintient les produits sensibles à basse température pour freiner la multiplication des micro-organismes.",
+        safetyTip: "Vérifier régulièrement le relevé de température et ne jamais surcharger l'enceinte."
+    },
+    steam_kettle: {
+        icon: "♨️",
+        name: "Cuve de Cuisson Vapeur",
+        zone: "Zone 4 — Cuisson & vapeur",
+        role: "Assure le traitement thermique (cuisson/vapeur) afin d'atteindre la température à cœur requise pour la sécurité sanitaire.",
+        safetyTip: "Contrôler les paramètres temps/température et éviter toute recontamination après cuisson."
+    },
+    allergen_station: {
+        icon: "🥜",
+        name: "Poste d'Isolement Allergènes",
+        zone: "Zone 5 — Escalier RDC",
+        role: "Identifie et isole les flux et équipements liés aux allergènes avant le passage vers le rez-de-chaussée.",
+        safetyTip: "Respecter strictement la séparation physique et le nettoyage dédié pour prévenir les contaminations croisées."
+    },
+    pack_line: {
+        icon: "📦",
+        name: "Ligne de Conditionnement",
+        zone: "Zone 6 — Conditionnement",
+        role: "Protège le produit fini dans son emballage primaire ou sous film pour le préserver des agressions extérieures.",
+        safetyTip: "Vérifier l'intégrité des soudures/fermetures et l'absence de corps étrangers sur la ligne."
+    },
+    cold_rack: {
+        icon: "🧊",
+        name: "Rayonnage de Stockage Froid",
+        zone: "Zone 7 — Stockage froid",
+        role: "Organise le stockage réfrigéré des lots en respectant l'ordre de sortie (FIFO/FEFO) et la traçabilité.",
+        safetyTip: "Garder les produits identifiés et hors contact direct avec le sol."
+    },
+    label_printer: {
+        icon: "🏷️",
+        name: "Poste d'Étiquetage & DLC",
+        zone: "Zone 8 — Étiquetage & DLC",
+        role: "Imprime et applique les étiquettes mentionnant la dénomination, le numéro de lot, les allergènes et la DLC/DDM.",
+        safetyTip: "Contrôler la lisibilité et l'exactitude des dates et allergènes avant expédition."
+    },
+    qa_bench: {
+        icon: "🔬",
+        name: "Banc de Contrôle Qualité",
+        zone: "Zone 9 — Contrôle qualité",
+        role: "Permet les vérifications qualité, la mesure des paramètres clés et le prélèvement d'échantillons témoins.",
+        safetyTip: "Signaler immédiatement toute non-conformité et bloquer les lots suspects selon la procédure."
+    },
+    dispatch_dock: {
+        icon: "🚚",
+        name: "Convoyeur & Quai d'Expédition",
+        zone: "Zone 10 — Quai expédition",
+        role: "Prépare les palettes et commandes conformes pour le chargement vers les camions réfrigérés ou clients.",
+        safetyTip: "Ne jamais sacrifier la conformité sanitaire au profit de la cadence d'expédition."
+    }
+};
+
+let currentFloor = 1;
+let floorsMap = { 1: [], 0: [] };
+let bonusCollected = Array(10).fill(false);
+let inspectedMachines = {};
+
+let score = 0;
+let lives = 3;
+let keys = 0;
+let opened = Array(10).fill(false);
+let hygieneSolved = Array(10).fill(false);
+let activeQuestion = -1;
+let activeHygieneZone = -1;
+let gameOver = false;
+let finished = false;
+let victoryDone = false;
+let locked = false;
+let timerInterval = null;
+let gameOverTimeout = null;
+let timeLeft = 10;
+let currentTrap = null;
+let smokeQuestResolved = false;
+
+const fx = { fade: 0 };
+const smoke = { in: false, state: "idle", saved: null, held: [], left: 20, hint: "", hintT: 0, bubble: 0, bubbleT: 0 };
+const jerome = { x: 4, y: 2, rx: 4, ry: 2, dir: "down", phase: 0, moving: false, visible: true };
+
+const player = { x: 2, y: 2 };
+const anim = { rx: 2, ry: 2, dir: "down", phase: 0, moving: false, dust: [], dustT: 0, raf: null, last: 0 };
+
+const questions = [
+{
+    title: "Porte Zone 1 → Zone 2 : Hygiène des mains",
+    question: "À quel moment faut-il se laver les mains en priorité ?",
+    answers: [
+        "Uniquement au début de la journée",
+        "Avant de manipuler des aliments et après une contamination potentielle",
+        "Seulement lorsque les mains sont visiblement sales"
+    ],
+    correct: 1,
+    explanation: "Le lavage des mains est essentiel avant toute manipulation et après chaque situation pouvant entraîner une contamination."
+},
+{
+    title: "Porte Zone 2 → Zone 3 : Comportement d'un collègue",
+    question: "Tu observes un collègue qui manipule des aliments après avoir touché une poubelle. Que fais-tu ?",
+    answers: [
+        "Tu ne dis rien pour éviter un conflit",
+        "Tu continues ton travail",
+        "Tu lui rappelles les règles d'hygiène et lui demandes de se laver les mains"
+    ],
+    correct: 2,
+    explanation: "La Food Safety Culture repose sur la responsabilité collective : chacun doit contribuer à la sécurité des aliments."
+},
+{
+    title: "Porte Zone 3 → Zone 4 : Nettoyage des équipements",
+    question: "Pourquoi faut-il nettoyer et désinfecter une machine de production ?",
+    answers: [
+        "Pour éviter les contaminations et les résidus de production",
+        "Uniquement pour améliorer son apparence",
+        "Seulement lorsqu'elle tombe en panne"
+    ],
+    correct: 0,
+    explanation: "Le nettoyage élimine les salissures et la désinfection réduit les micro-organismes. Les deux opérations doivent suivre une procédure adaptée."
+},
+{
+    title: "Porte Zone 4 → Zone 5 : Température",
+    question: "Pourquoi faut-il surveiller les températures de conservation des aliments ?",
+    answers: [
+        "Pour réduire la consommation électrique uniquement",
+        "Pour limiter le développement des micro-organismes",
+        "Pour améliorer la couleur des produits"
+    ],
+    correct: 1,
+    explanation: "La maîtrise des températures permet de limiter la multiplication des micro-organismes et de préserver la sécurité des produits."
+},
+{
+    title: "Zone 5 : Corps étrangers",
+    question: "Tu découvres un morceau de plastique sur une ligne de production. Quelle est la bonne réaction ?",
+    answers: [
+        "Tu le retires et tu continues sans prévenir",
+        "Tu attends la fin de la production",
+        "Tu alertes ton responsable et appliques la procédure prévue"
+    ],
+    correct: 2,
+    explanation: "Un corps étranger représente un danger physique. Il faut signaler immédiatement l'incident et sécuriser les produits concernés."
+},
+{
+    title: "Porte Zone 6 → Zone 7 : Traçabilité",
+    question: "À quoi sert principalement la traçabilité alimentaire ?",
+    answers: [
+        "À retrouver l'origine et le parcours d'un produit en cas de problème",
+        "À calculer uniquement la productivité",
+        "À remplacer les contrôles qualité"
+    ],
+    correct: 0,
+    explanation: "La traçabilité permet de retrouver les lots concernés et de faciliter les actions correctives ou les retraits de produits."
+},
+{
+    title: "Porte Zone 7 → Zone 8 : Allergènes",
+    question: "Que faut-il faire pour éviter une contamination croisée par des allergènes ?",
+    answers: [
+        "Mélanger les produits pour gagner du temps",
+        "Respecter les procédures de nettoyage, de séparation et d'identification",
+        "Se fier uniquement à l'apparence du produit"
+    ],
+    correct: 1,
+    explanation: "Les allergènes doivent être maîtrisés grâce à des procédures adaptées de séparation, de nettoyage et d'identification."
+},
+{
+    title: "Porte Zone 8 → Zone 9 : Étiquetage",
+    question: "Pourquoi vérifier l'étiquette avant le conditionnement d'un produit ?",
+    answers: [
+        "Pour choisir la couleur la plus esthétique",
+        "Pour accélérer la production",
+        "Pour garantir les bonnes informations, notamment les allergènes et la date"
+    ],
+    correct: 2,
+    explanation: "Une erreur d'étiquetage peut entraîner une information incorrecte pour le consommateur et présenter un risque sanitaire."
+},
+{
+    title: "Porte Zone 9 → Zone 10 : Productivité et sécurité",
+    question: "La ligne de production doit respecter un objectif de rendement élevé. Que faut-il privilégier ?",
+    answers: [
+        "La sécurité alimentaire, même si cela nécessite de ralentir ou d'arrêter la ligne",
+        "La vitesse de production dans tous les cas",
+        "La suppression de certains contrôles pour gagner du temps"
+    ],
+    correct: 0,
+    explanation: "La productivité ne doit jamais prendre le dessus sur la sécurité alimentaire. Les contrôles et les procédures restent obligatoires."
+},
+{
+    title: "Porte Zone 10 → Salle de pause : Responsabilité collective",
+    question: "Qui est responsable de la sécurité alimentaire dans une entreprise ?",
+    answers: [
+        "Uniquement le responsable qualité",
+        "Chaque employé, quel que soit son poste",
+        "Uniquement le chef d'équipe"
+    ],
+    correct: 1,
+    explanation: "La Food Safety Culture implique tous les salariés. Chaque personne contribue à prévenir les risques et à garantir la sécurité des aliments."
+}
+];
+
+const hygieneProblems = [
+    { title:"🧼 Zone 1 — Poste de préparation", question:"Tu arrives au poste et observes un plan de travail avec des résidus de la production précédente. Que fais-tu avant de commencer ?", answers:["Commencer rapidement, les résidus ne gênent pas","Nettoyer et désinfecter selon la procédure, puis vérifier le résultat","Essuyer uniquement avec un chiffon sec"], correct:1, explanation:"Un poste propre et désinfecté limite les contaminations avant le démarrage." },
+    { title:"🧤 Zone 2 — Hygiène du personnel", question:"Un opérateur revient de sa pause et remet ses gants sans se laver les mains. Quelle est la bonne action ?", answers:["Lui rappeler de se laver les mains avant de remettre des gants propres","Le laisser faire puisque les gants protègent","Changer uniquement les gants"], correct:0, explanation:"Les gants ne remplacent jamais le lavage des mains. Des mains contaminées peuvent contaminer les gants." },
+    { title:"🧽 Zone 3 — Matériel de nettoyage", question:"Une raclette utilisée au sol est posée près d'une table de production. Que faut-il faire ?", answers:["La garder à cet endroit","La rincer rapidement et l'utiliser sur la table","Écarter le matériel, le nettoyer et le ranger dans la zone dédiée"], correct:2, explanation:"Le matériel de nettoyage doit être identifié et séparé selon ses usages pour éviter les contaminations croisées." },
+    { title:"🌡️ Zone 4 — Maîtrise des températures", question:"Tu constates qu'une enceinte froide affiche une température supérieure à la limite prévue. Que fais-tu ?", answers:["Ne rien faire si les produits semblent normaux","Alerter le responsable, contrôler les produits et appliquer la procédure","Baisser le réglage sans prévenir"], correct:1, explanation:"Un écart de température doit être signalé et évalué afin de maîtriser le risque microbiologique." },
+    { title:"🧴 Zone 5 — Escalier vers le rez-de-chaussée", question:"Un pulvérisateur de désinfectant n'est pas étiqueté près de l'escalier. Quelle conduite adopter ?", answers:["Ne pas l'utiliser, l'isoler et demander son identification","Le sentir pour reconnaître le produit","L'utiliser en petite quantité"], correct:0, explanation:"Tout produit chimique doit être identifié et utilisé conformément aux consignes de sécurité." },
+    { title:"🧹 Zone 6 — Nettoyage en cours de production", question:"Tu remarques une accumulation de salissures sur une zone proche des aliments. Que fais-tu ?", answers:["Attendre la fin de semaine","Les pousser au sol","Sécuriser la zone et faire appliquer le nettoyage adapté sans contaminer les produits"], correct:2, explanation:"Les salissures doivent être traitées rapidement avec une méthode qui évite toute contamination des aliments." },
+    { title:"🥜 Zone 7 — Allergènes", question:"La production change et le produit suivant ne contient pas le même allergène. Quelle précaution est essentielle ?", answers:["Changer seulement l'étiquette","Appliquer le nettoyage validé et les vérifications prévues avant le changement","Rincer rapidement à l'eau sans suivre la procédure"], correct:1, explanation:"Le changement de production nécessite une maîtrise du risque de contamination croisée par les allergènes." },
+    { title:"🪰 Zone 8 — Nuisibles", question:"Tu aperçois un insecte dans une zone de conditionnement. Quelle est la bonne réaction ?", answers:["Le chasser et reprendre sans rien dire","Couvrir uniquement le produit le plus proche","Signaler immédiatement l'observation et protéger les produits concernés"], correct:2, explanation:"Toute présence de nuisible doit être signalée et tracée pour déclencher les mesures adaptées." },
+    { title:"🚮 Zone 9 — Déchets", question:"Une poubelle de production déborde à proximité de la ligne. Que faut-il faire ?", answers:["La vider selon la procédure, nettoyer si nécessaire et se laver les mains","Tasser les déchets avec les mains","Déplacer les déchets près des matières premières"], correct:0, explanation:"Une gestion rigoureuse des déchets évite d'attirer les nuisibles et de contaminer les zones de production." },
+    { title:"🧪 Zone 10 — Contrôle avant redémarrage", question:"Après une opération de maintenance, des outils sont encore présents sur la ligne. Que fais-tu ?", answers:["Redémarrer si la machine fonctionne","Faire retirer les outils, nettoyer et vérifier la ligne avant redémarrage","Laisser les outils pour la prochaine intervention"], correct:1, explanation:"Avant le redémarrage, la ligne doit être libérée de tout outil et contrôlée pour éviter les corps étrangers et contaminations." }
+];
+
+const trapQuestions = {
+    3: {
+        title: "🦠 Danger biologique",
+        question: "Tu constates qu'un collègue éternue au-dessus d'une zone de production. Que dois-tu faire ?",
+        answers: [
+            "Ignorer la situation",
+            "Signaler le risque et appliquer les règles d'hygiène",
+            "Continuer la production"
+        ],
+        correct: 1,
+        explanation: "Les micro-organismes peuvent contaminer les aliments. Il faut prévenir les contaminations et respecter les règles d'hygiène."
+    },
+    4: {
+        title: "🧪 Danger chimique",
+        question: "Un produit de nettoyage est retrouvé à proximité d'aliments sans protection. Quelle est la bonne réaction ?",
+        answers: [
+            "Le laisser sur place",
+            "Le déplacer sans prévenir personne",
+            "Sécuriser la zone et prévenir le responsable"
+        ],
+        correct: 2,
+        explanation: "Les produits chimiques doivent être stockés séparément des aliments afin d'éviter toute contamination."
+    },
+    5: {
+        title: "🧩 Danger physique",
+        question: "Tu découvres un morceau de plastique sur une ligne de conditionnement. Que fais-tu ?",
+        answers: [
+            "Arrêter ou sécuriser la production selon la procédure et prévenir le responsable",
+            "Le jeter et continuer sans rien dire",
+            "Attendre la fin de la journée"
+        ],
+        correct: 0,
+        explanation: "Un corps étranger représente un danger physique. Il faut signaler l'incident et identifier les produits potentiellement concernés."
+    }
+};
+
+const traps = [
+    { floor: 1, x: 5,  y: 2,  type: 3 },
+    { floor: 1, x: 15, y: 4,  type: 4 },
+    { floor: 1, x: 16, y: 12, type: 5 },
+    { floor: 1, x: 5,  y: 12, type: 3 },
+    { floor: 1, x: 10, y: 17, type: 4 },
+    { floor: 0, x: 6,  y: 2,  type: 5 },
+    { floor: 0, x: 16, y: 4,  type: 3 },
+    { floor: 0, x: 16, y: 12, type: 4 },
+    { floor: 0, x: 6,  y: 11, type: 5 },
+    { floor: 0, x: 8,  y: 17, type: 3 }
+];
+
+const obstacles = [
+    // --- 1er étage ---
+    { floor: 1, x: 6,  y: 2,  w: 2, h: 2, type: "wash_sas" },
+    { floor: 1, x: 11, y: 1,  w: 2, h: 1, type: "prep_line" },
+    { floor: 1, x: 15, y: 6,  type: "colleague" },
+    { floor: 1, x: 12, y: 10, w: 2, h: 2, type: "cold_unit" },
+    { floor: 1, x: 6,  y: 10, w: 2, h: 2, type: "steam_kettle" },
+    { floor: 1, x: 12, y: 16, w: 2, h: 2, type: "allergen_station" },
+    { floor: 1, x: 17, y: 11, type: "colleague" },
+
+    // --- Rez-de-chaussée ---
+    { floor: 0, x: 7,  y: 4,  w: 2, h: 2, type: "pack_line" },
+    { floor: 0, x: 17, y: 4,  w: 2, h: 2, type: "cold_rack" },
+    { floor: 0, x: 13, y: 9,  w: 2, h: 2, type: "label_printer" },
+    { floor: 0, x: 7,  y: 9,  w: 2, h: 2, type: "qa_bench" },
+    { floor: 0, x: 5,  y: 12, type: "colleague" },
+    { floor: 0, x: 8,  y: 16, w: 2, h: 2, type: "dispatch_dock" }
+];
+
+function obstacleCoversCell(o, x, y) {
+    if (o.type === "colleague") {
+        return (o.x === x && o.y === y) || (o.fx === x && o.fy === y);
+    }
+    const w = o.w || 1, h = o.h || 1;
+    return x >= o.x && x < o.x + w && y >= o.y && y < o.y + h;
+}
+
+function getMachineAt(x, y, fl = currentFloor) {
+    return obstacles.find(o => o.floor === fl && o.type !== "colleague" && obstacleCoversCell(o, x, y)) || null;
+}
+
+function isObstacle(x, y, fl = currentFloor) {
+    return obstacles.some(o => o.floor === fl && obstacleCoversCell(o, x, y));
+}
+
+function inspectMachine(machine) {
+    if (!machine || !MACHINE_INFO[machine.type]) return;
+    soundEngine.sfx.inspect();
+    const info = MACHINE_INFO[machine.type];
+    const key = `${machine.floor}-${machine.type}`;
+    let firstTime = false;
+    if (!inspectedMachines[key]) {
+        inspectedMachines[key] = true;
+        firstTime = true;
+        score += 3;
+        updateStats();
+    }
+
+    showModal(
+        `${info.icon} ${info.name}`,
+        `<p id="progress">${info.zone}</p>
+         <p><strong>Rôle de la machine :</strong> ${info.role}</p>
+         <div class="machine-tip"><strong>🛡️ Vigilance Food Safety :</strong> ${info.safetyTip}</div>`,
+        `<button class="main-button" onclick="hideModal(); draw();">Continuer l'inspection</button>`
+    );
+
+    const fb = document.getElementById("feedback");
+    if (firstTime) {
+        fb.className = "good";
+        fb.textContent = "✓ +3 points — Nouveau poste inspecté";
+    } else {
+        fb.className = "";
+        fb.textContent = "Poste déjà inspecté";
+    }
+}
+
+const breakNpcs = [
+    { name: "Martine", emoji: "👩‍🏭", x: 13, y: 17, dir: "up", seat: false, prop: "mug", top: "#c46f8a", shade: "#a05570", pants: "#3b4a6b", hair: "#3d2b1f", li: 0, lines: [
+        "Tu peux cliquer sur n'importe quelle machine ou avancer vers elle pour découvrir son rôle !",
+        "Tu sais ce qui fait la différence ? Pas les affiches au mur, mais les gestes que chacun fait quand personne ne regarde." ] },
+    { name: "Karim", emoji: "👨‍🏭", x: 15, y: 16, dir: "right", seat: true, prop: "mug", top: "#e0a43f", shade: "#b8842f", pants: "#3a3f4b", hair: "#1f1a17", li: 0, lines: [
+        "Chut, j’écris mon rapport d’écart. Une anomalie vue, c’est une anomalie signalée.",
+        "La température de la chambre froide, c’est moi qui la relève : deux minutes de contrôle évitent des rappels produit." ] },
+    { name: "Léa", emoji: "👩‍🔬", x: 17, y: 16, dir: "left", seat: true, prop: "talk", top: "#4f9a8f", shade: "#3b7a70", pants: "#2f3d57", hair: "#b5651d", li: 0, lines: [
+        "Si tu hésites sur une procédure, demande. Personne ne s’est jamais fait gronder pour une question.",
+        "La Food Safety Culture, c’est quand tout le monde se sent responsable sur chaque étage." ] },
+    { name: "Le patron", emoji: "🧑‍💼", x: 16, y: 17, dir: "up", seat: false, prop: "clip", top: "#2f3b5a", shade: "#222c45", pants: "#2b2b33", hair: "#c9c9c9", li: 0, key: "", fb: null,
+      lines: () => {
+        if (score > 120) return { key: "high", fb: { cls: "good", text: "📈 Augmentation accordée !" }, lines: [
+            `Avec ${score} points, tu as fait un parcours remarquable de la zone 1 à la zone 10. Augmentation accordée !` ] };
+        if (score < 70) return { key: "low", fb: { cls: "bad", text: "❌ Congés de Noël refusés" }, lines: [
+            `Score actuel : ${score} points. Il faut au moins 70 points pour valider tes congés de Noël.` ] };
+        return { key: "mid", fb: null, lines: [
+            `Score actuel : ${score} points. Tes congés de Noël sont validés !` ] };
+      } }
+];
+
+function talkTo(i) {
+    soundEngine.sfx.inspect();
+    const n = breakNpcs[i];
+    if (!n.seat) {
+        const dx = player.x - n.x, dy = player.y - n.y;
+        n.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    }
+    let L = n.lines;
+    if (typeof L === "function") {
+        const r = L();
+        if (n.key !== r.key) { n.key = r.key; n.li = 0; }
+        L = r.lines; n.fb = r.fb;
+    }
+    const line = L[n.li % L.length];
+    n.li++;
+    showModal("💬 " + n.name,
+        `<p style="font-size:38px;margin:0 0 6px">${n.emoji}</p><p>${line}</p>`,
+        `<button class="main-button" onclick="talkTo(${i})">Continuer la discussion</button> <button class="main-button" onclick="hideModal()">Retour à la pause</button>`);
+    if (n.fb) { const fb = document.getElementById("feedback"); fb.className = n.fb.cls; fb.textContent = n.fb.text; }
+}
+
+function drawBreakNpcs(cx, cy) {
+    if (currentFloor !== 0) return;
+    const t = performance.now() / 1000;
+    const R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    breakNpcs.forEach(n => {
+        const sx = Math.round((n.x - cx) * T), sy = Math.round((n.y - cy) * T);
+        if (sx < -T || sx > canvas.width || sy < -T || sy > canvas.height) return;
+        const oy = n.seat ? 3 : 0;
+        ctx.save();
+        if (n.seat) { ctx.beginPath(); ctx.rect(sx - 4, sy - 6, T + 8, 32); ctx.clip(); }
+        drawRunner(sx, sy + oy, n, { top: n.top, shade: n.shade, cap: n.hair, pants: n.pants, shoe: "#2a2a2e" });
+        ctx.translate(sx, sy + oy);
+        if (n.dir === "left") { ctx.translate(32, 0); ctx.scale(-1, 1); }
+        if (n.prop === "mug") {
+            const sip = Math.sin(t * 0.9 + n.x) > 0.75, y = sip ? 7 : 17;
+            R("#fff5dc", 23, y, 5, 5); R("#8b563e", 24, y + 1, 3, 1); R("#fff5dc", 28, y + 1, 1, 3);
+        } else if (n.prop === "talk") {
+            const sw = Math.round(Math.sin(t * 5) * 3);
+            R(n.top, 22, 14 + sw, 3, 6); R("#e7b28a", 22, 12 + sw, 4, 3);
+        } else if (n.prop === "clip") {
+            R("#8a5f37", 23, 15, 8, 10); R("#ffffff", 24, 16, 6, 8);
+        }
+        ctx.restore();
+        if (Math.hypot(n.x - anim.rx, n.y - anim.ry) < 3) {
+            const txt = "💬 " + n.name;
+            ctx.font = "bold 11px Arial";
+            const w = ctx.measureText(txt).width + 10, bx = Math.round(sx + 16 - w / 2), by = sy - 8 + Math.round(Math.sin(t * 4));
+            ctx.fillStyle = "rgba(20,30,28,0.85)"; ctx.fillRect(bx, by, w, 16);
+            ctx.fillStyle = "#ffffff"; ctx.fillText(txt, bx + 5, by + 12);
+        }
+    });
+}
+
+let crewReady = false;
+const CREW_CAPS = ["#f8f7ed", "#a9cbe6", "#b8dfb0", "#f2c9a0"];
+const COL_PAL = { top: "#f0eee3", shade: "#d7e1dc", pants: "#315b72", shoe: "#263c43" };
+const CREW_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function isSpecialDoorSpot(x, y, fl) {
+    if (fl === SMOKE_DOOR_POS.floor && x === SMOKE_DOOR_POS.x && y === SMOKE_DOOR_POS.y) return true;
+    return ROOM_SPECS.some(s => s.floor === fl && (
+        (s.door && s.door.x === x && s.door.y === y) ||
+        (s.stairs && s.stairs.x === x && s.stairs.y === y)
+    ));
+}
+
+function isHygieneSpot(x, y, fl) {
+    return ROOM_SPECS.some(s => s.floor === fl && s.marker[0] === x && s.marker[1] === y);
+}
+
+function isBonusSpot(x, y, fl) {
+    return ROOM_SPECS.some(s => s.floor === fl && s.culdesac && s.culdesac.bonusX === x && s.culdesac.bonusY === y);
+}
+
+function crewFree(o, x, y) {
+    const fl = o.floor;
+    if (x < 1 || x > GRID_W - 2 || y < 1 || y > GRID_H - 2 || !floorsMap[fl] || !floorsMap[fl][y] || floorsMap[fl][y][x] !== 0) return false;
+    if (isHygieneSpot(x, y, fl) || isSpecialDoorSpot(x, y, fl) || isBonusSpot(x, y, fl)) return false;
+    if (obstacles.some(q => q !== o && q.floor === fl && obstacleCoversCell(q, x, y))) return false;
+    if (fl === currentFloor && ((player.x === x && player.y === y) || (Math.round(anim.rx) === x && Math.round(anim.ry) === y))) return false;
+    return true;
+}
+
+function initCrew() {
+    crewReady = true;
+    const jobs = ["tinker", "sweep", "haul"];
+    obstacles.filter(o => o.type === "colleague").forEach((o, i) => {
+        Object.assign(o, {
+            hx: o.x, hy: o.y, fx: o.x, fy: o.y, rx: o.x, ry: o.y,
+            dir: "down", phase: 0, t: Math.random() * 10,
+            moving: false, wait: Math.random() * 2,
+            cap: CREW_CAPS[i % CREW_CAPS.length], job: jobs[i % 3],
+            k: 0, dk: 1, L: 0, vx: 0, vy: 0
+        });
+        if (o.job === "tinker") {
+            const ms = obstacles.filter(q => q.floor === o.floor && q.type !== "colleague" && Math.hypot(q.x - o.x, q.y - o.y) <= 4)
+                .sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+            for (const m of ms) {
+                const spot = CREW_DIRS.map(([dx, dy]) => [m.x + dx, m.y + dy]).find(([x, y]) => crewFree(o, x, y));
+                if (spot) {
+                    o.x = o.hx = o.fx = o.rx = spot[0]; o.y = o.hy = o.fy = o.ry = spot[1];
+                    o.dir = m.x > o.x ? "right" : m.x < o.x ? "left" : m.y > o.y ? "down" : "up";
+                    return;
+                }
+            }
+            o.job = "sweep";
+        }
+        if (o.job === "haul") {
+            let best = 0;
+            CREW_DIRS.forEach(([dx, dy]) => {
+                let L = 0;
+                while (L < 3 && crewFree(o, o.hx + dx * (L + 1), o.hy + dy * (L + 1))) L++;
+                if (L > best) { best = L; o.vx = dx; o.vy = dy; }
+            });
+            o.L = best;
+            if (!best) o.job = "sweep";
+        }
+    });
+}
+
+function crewTick(dt) {
+    if (!crewReady) initCrew();
+    obstacles.forEach(o => {
+        if (o.type !== "colleague" || o.floor !== currentFloor) return;
+        o.t += dt;
+        const dx = o.x - o.rx, dy = o.y - o.ry, dist = Math.hypot(dx, dy);
+        if (dist > 0.001) {
+            const step = Math.min(dist, (o.job === "haul" ? 1.4 : 1.0) * dt);
+            o.rx += dx / dist * step; o.ry += dy / dist * step;
+            o.moving = true; o.phase += step * 4;
+            o.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+            return;
+        }
+        if (o.moving) {
+            o.moving = false; o.rx = o.x; o.ry = o.y; o.fx = o.x; o.fy = o.y; o.phase = 0;
+            o.wait = o.job === "haul" ? 0 : 0.8 + Math.random() * 1.4;
+        }
+        if (o.job === "tinker") return;
+        o.wait -= dt;
+        if (o.wait > 0) return;
+        const go = (x, y) => { o.fx = o.x; o.fy = o.y; o.x = x; o.y = y; };
+        if (o.job === "haul") {
+            const nk = o.k + o.dk;
+            if (nk < 0 || nk > o.L) { o.dk = -o.dk; o.wait = 1.6; return; }
+            const nx = o.hx + o.vx * nk, ny = o.hy + o.vy * nk;
+            if (crewFree(o, nx, ny)) { o.k = nk; go(nx, ny); } else o.wait = 0.6;
+        } else {
+            const c = CREW_DIRS.map(([ax, ay]) => [o.x + ax, o.y + ay])
+                .filter(([x, y]) => Math.abs(x - o.hx) <= 2 && Math.abs(y - o.hy) <= 2 && crewFree(o, x, y));
+            if (c.length) { const [x, y] = c[Math.floor(Math.random() * c.length)]; go(x, y); } else o.wait = 1;
+        }
+    });
+}
+
+function drawColleague(o, sx, sy) {
+    drawRunner(sx, sy, o, Object.assign({ cap: o.cap }, COL_PAL));
+    const R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (o.dir === "left") { ctx.translate(32, 0); ctx.scale(-1, 1); }
+    ctx.translate(0, o.moving ? Math.round(-Math.abs(Math.cos(o.phase)) * 2) : 0);
+    if (o.job === "sweep") {
+        const sw = Math.round(Math.sin(o.t * 6) * 3);
+        [[20,15],[22,17],[24,19],[26,21],[28,23]].forEach(([a, b]) => R("#8a5f37", a, b, 2, 2));
+        R("#d9b560", 25 + sw, 26, 8, 4); R("#a8863f", 25 + sw, 29, 8, 1);
+    } else if (o.job === "tinker") {
+        const w = Math.sin(o.t * 9), sw = Math.round(w * 3);
+        R("#c9ced1", 25, 12 + sw, 2, 9); R("#c9ced1", 24, 11 + sw, 4, 3);
+    } else if (o.job === "haul") {
+        R("#3b3b3b", 20, 20, 5, 2);
+        R("#805b38", 23, 25, 11, 4); R("#c69a62", 24, 15, 9, 10);
+    }
+    ctx.restore();
+}
+
+function applyWallDef(m, w) {
+    if (!w) return;
+    if (w.axis === "v") {
+        for (let y = w.from; y <= w.to; y++) {
+            if (y >= 0 && y < GRID_H && w.x >= 0 && w.x < GRID_W) m[y][w.x] = 1;
+        }
+    } else if (w.axis === "h") {
+        for (let x = w.from; x <= w.to; x++) {
+            if (x >= 0 && x < GRID_W && w.y >= 0 && w.y < GRID_H) m[w.y][x] = 1;
+        }
+    }
+}
+
+function buildFloorGrid(fl) {
+    const m = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+    for (let x = 0; x < GRID_W; x++) {
+        m[0][x] = 1;
+        m[GRID_H - 1][x] = 1;
+    }
+    for (let y = 0; y < GRID_H; y++) {
+        m[y][0] = 1;
+        m[y][GRID_W - 1] = 1;
+    }
+
+    const specs = ROOM_SPECS.filter(s => s.floor === fl);
+
+    specs.forEach((s) => {
+        applyWallDef(m, s.wall);
+        if (s.extraWalls) {
+            s.extraWalls.forEach(ew => applyWallDef(m, ew));
+        }
+    });
+
+    specs.forEach((s) => {
+        if (s.culdesac) {
+            const c = s.culdesac;
+            for (let y = c.y1; y <= c.y2; y++) {
+                if (y !== c.openY) m[y][c.wallX] = 1;
+            }
+            m[c.bonusY][c.bonusX] = 6;
+        }
+
+        if (s.stairs) {
+            m[s.stairs.y][s.stairs.x] = 7;
+        }
+
+        if (s.door) {
+            m[s.door.y][s.door.x] = (s.id === 9) ? 8 : 2;
+        }
+    });
+
+    if (fl === 0) {
+        m[SMOKE_DOOR_POS.y][SMOKE_DOOR_POS.x] = 9;
+    }
+
+    traps.filter(t => t.floor === fl).forEach(t => {
+        if (m[t.y] && m[t.y][t.x] === 0 && !isHygieneSpot(t.x, t.y, fl) && !isBonusSpot(t.x, t.y, fl) && !isObstacle(t.x, t.y, fl)) {
+            m[t.y][t.x] = t.type;
+        }
+    });
+
+    return m;
+}
+
+function buildMap() {
+    floorsMap[1] = buildFloorGrid(1);
+    floorsMap[0] = buildFloorGrid(0);
+}
+
+function getCurrentMap() {
+    if (!floorsMap[currentFloor] || !floorsMap[currentFloor].length) {
+        buildMap();
+    }
+    return floorsMap[currentFloor];
+}
+
+function updateStats() {
+    document.getElementById("floor-label").textContent = currentFloor === 1 ? "1er étage" : "Rez-de-chaussée";
+    document.getElementById("score").textContent = score;
+    document.getElementById("lives").textContent = lives;
+    document.getElementById("keys").textContent = keys + " / 10";
+}
+
+function showModal(title, content, buttons = "") {
+    document.getElementById("modal-title").textContent = title;
+    document.getElementById("modal-content").innerHTML = content;
+    document.getElementById("feedback").textContent = "";
+    document.getElementById("feedback").className = "";
+    document.getElementById("modal-buttons").innerHTML = buttons;
+    document.getElementById("overlay").style.display = "flex";
+    locked = true;
+}
+
+function hideModal() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    if (gameOverTimeout) {
+        clearTimeout(gameOverTimeout);
+        gameOverTimeout = null;
+    }
+    document.getElementById("overlay").style.display = "none";
+    locked = false;
+}
+
+function triggerGameOverScreen() {
+    gameOver = true;
+    smoke.held = [];
+    soundEngine.sfx.gameOver();
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    if (gameOverTimeout) {
+        clearTimeout(gameOverTimeout);
+        gameOverTimeout = null;
+    }
+
+    showModal(
+        "",
+        `<div class="game-over-splash">
+            <p class="game-over-title">GAME OVER</p>
+            <p class="game-over-sub">c'est pas très covid tout ça</p>
+        </div>`,
+        ""
+    );
+
+    gameOverTimeout = setTimeout(() => {
+        gameOverTimeout = null;
+        showModal(
+            "💀 Partie terminée",
+            `<p>Tu n'as plus de vies.</p>
+             <p>Score final : <strong>${score}</strong> points</p>
+             <p class="game-over-sub">c'est pas très covid tout ça</p>`,
+            `<button class="main-button" onclick="restartGame()">Recommencer</button>`
+        );
+    }, 3000);
+}
+
+function getDoorIndexAt(x, y, fl = currentFloor) {
+    const spec = ROOM_SPECS.find(s => s.floor === fl && s.door && s.door.x === x && s.door.y === y);
+    return spec ? spec.id : -1;
+}
+
+function getBonusZoneAt(x, y, fl = currentFloor) {
+    return ROOM_SPECS.findIndex(s => s.floor === fl && s.culdesac && s.culdesac.bonusX === x && s.culdesac.bonusY === y);
+}
+
+const hygieneDrawings = [
+    ["⏩", "🧽", "🧻"],
+    ["🧼", "🙈", "🧤"],
+    ["🧹", "🚿", "🧹📦"],
+    ["🙈🌡️", "📣🌡️", "🎛️"],
+    ["🚫🧴", "👃", "🧴"],
+    ["🕒", "🧹", "🚧🧽"],
+    ["🏷️", "🧼", "🚿"],
+    ["🪰", "📦", "📣🛡️"],
+    ["🗑️🧼", "✋🗑️", "📦🚫"],
+    ["▶️", "🔧🧽", "🔧"]
+];
+
+function openHygieneProblem(zone) {
+    if (zone < 0 || zone >= 10 || hygieneSolved[zone]) return;
+    soundEngine.sfx.inspect();
+    activeHygieneZone = zone;
+    const q = hygieneProblems[zone];
+    let html = `<p id="progress">Problème d'hygiène — Zone ${zone + 1} / 10</p>`;
+    html += `<p><strong>${q.question}</strong></p>`;
+    html += `<p style="font-size:13px;margin-bottom:6px;">Choisis le dessin qui représente la bonne action :</p>`;
+    html += `<div class="hygiene-choices">`;
+    q.answers.forEach((answer, i) => {
+        const drawing = hygieneDrawings[zone][i];
+        html += `<button class="answer hygiene-choice" onclick="answerHygieneProblem(${i})"><span class="hygiene-drawing" aria-hidden="true">${drawing}</span><span>${answer}</span></button>`;
+    });
+    html += `</div>`;
+    showModal(q.title, html);
+}
+
+function answerHygieneProblem(choice) {
+    const zone = activeHygieneZone;
+    const q = hygieneProblems[zone];
+    const feedback = document.getElementById("feedback");
+    if (choice === q.correct) {
+        soundEngine.sfx.good();
+        hygieneSolved[zone] = true;
+        score += 5;
+        updateStats();
+        document.getElementById("modal-content").innerHTML =
+            `<p>✅ Problème d'hygiène résolu !</p><p>${q.explanation}</p><p>L'accès de cette zone est maintenant déverrouillé.</p>`;
+        feedback.className = "good";
+        feedback.textContent = "✓ +5 points — Accès déverrouillé";
+        document.getElementById("modal-buttons").innerHTML =
+            `<button class="main-button" onclick="hideModal(); draw();">Continuer</button>`;
+    } else {
+        soundEngine.sfx.bad();
+        feedback.className = "bad";
+        feedback.textContent = "✗ Ce n'est pas la bonne réaction. Essaie encore !";
+    }
+}
+
+function collectCuldesacBonus(zone) {
+    if (zone < 0 || zone >= 10 || bonusCollected[zone]) return;
+    soundEngine.sfx.bonus();
+    bonusCollected[zone] = true;
+    score += 8;
+    updateStats();
+    const label = ROOM_SPECS[zone].culdesac.label;
+    showModal(
+        "🎁 Bonus d'exploration",
+        `<p>Tu as exploré une alcôve de production : <strong>${label}</strong>.</p>
+         <p>Ton sens de l'observation renforce la démarche qualité de l'équipe !</p>`,
+        `<button class="main-button" onclick="hideModal(); draw();">Continuer</button>`
+    );
+    const fb = document.getElementById("feedback");
+    fb.className = "good";
+    fb.textContent = "✓ +8 points bonus";
+}
+
+function openQuestion(index) {
+    soundEngine.sfx.inspect();
+    const q = questions[index];
+    const nextLabel = index === 9 ? "Salle de pause" : `Zone ${index + 2}`;
+    let html = `<p id="progress">Porte Zone ${index + 1} → ${nextLabel}</p>`;
+    html += `<p><strong>${q.question}</strong></p>`;
+    q.answers.forEach((answer, i) => {
+        html += `<button class="answer" onclick="answerQuestion(${i})">${answer}</button>`;
+    });
+    showModal("🚪 " + q.title, html);
+}
+
+function answerQuestion(choice) {
+    const q = questions[activeQuestion];
+    const feedback = document.getElementById("feedback");
+
+    if (choice === q.correct) {
+        soundEngine.sfx.door();
+        score += 10;
+        keys++;
+        opened[activeQuestion] = true;
+
+        const spec = ROOM_SPECS[activeQuestion];
+        if (spec.door) {
+            floorsMap[spec.floor][spec.door.y][spec.door.x] = 0;
+        }
+
+        updateStats();
+
+        document.getElementById("modal-content").innerHTML =
+            `<p>Bonne réponse ! La porte est ouverte vers la salle suivante.</p><p>${q.explanation}</p>`;
+        feedback.className = "good";
+        feedback.textContent = "✓ +10 points — Porte ouverte";
+        document.getElementById("modal-buttons").innerHTML =
+            `<button class="main-button" onclick="hideModal(); draw();">Continuer</button>`;
+    } else {
+        soundEngine.sfx.bad();
+        feedback.className = "bad";
+        feedback.textContent = "✗ Mauvaise réponse. Essaie encore !";
+    }
+}
+
+function triggerTrap(type, oldX, oldY) {
+    soundEngine.sfx.bad();
+    const q = trapQuestions[type];
+    getCurrentMap()[player.y][player.x] = 0;
+    player.x = oldX;
+    player.y = oldY;
+
+    currentTrap = { question: q, resolved: false };
+
+    let html = `
+        <p>⚠️ Tu viens de déclencher un piège !</p>
+        <p><strong>${q.question}</strong></p>
+        <div id="timer">10</div>
+        <p>Réponds avant la fin du compte à rebours !</p>
+    `;
+    q.answers.forEach((answer, i) => {
+        html += `<button class="answer" onclick="answerTrap(${i})">${answer}</button>`;
+    });
+
+    showModal(q.title, html);
+    timeLeft = 10;
+
+    timerInterval = setInterval(() => {
+        if (!currentTrap || currentTrap.resolved) return;
+        timeLeft--;
+        const timer = document.getElementById("timer");
+        if (timer) {
+            timer.textContent = timeLeft;
+            if (timeLeft <= 2) timer.classList.add("danger");
+        }
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            resolveTrap(false);
+        }
+    }, 1000);
+}
+
+function answerTrap(choice) {
+    if (!currentTrap || currentTrap.resolved) return;
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    resolveTrap(choice === currentTrap.question.correct);
+}
+
+function resolveTrap(correct) {
+    if (!currentTrap || currentTrap.resolved) return;
+    currentTrap.resolved = true;
+    const q = currentTrap.question;
+
+    document.querySelectorAll(".answer").forEach(button => {
+        button.disabled = true;
+    });
+
+    if (correct) {
+        soundEngine.sfx.good();
+        document.getElementById("modal-content").innerHTML =
+            `<p>✅ Bonne réponse !</p><p>${q.explanation}</p><p>Tu as réussi à éviter le piège.</p>`;
+        document.getElementById("feedback").className = "good";
+        document.getElementById("feedback").textContent = "Aucune pénalité !";
+        document.getElementById("modal-buttons").innerHTML =
+            `<button class="main-button" onclick="hideModal(); draw();">Continuer</button>`;
+        return;
+    }
+
+    soundEngine.sfx.bad();
+    lives = Math.max(0, lives - 1);
+    score = Math.max(0, score - 5);
+    updateStats();
+
+    if (lives <= 0) {
+        triggerGameOverScreen();
+        return;
+    }
+
+    document.getElementById("modal-content").innerHTML =
+        `<p>❌ Mauvaise réponse ou temps écoulé !</p><p>${q.explanation}</p><p>Tu as perdu une vie et 5 points.</p>`;
+    document.getElementById("feedback").className = "bad";
+    document.getElementById("feedback").textContent = "Piège non évité !";
+    document.getElementById("modal-buttons").innerHTML =
+        `<button class="main-button" onclick="hideModal(); draw();">Continuer</button>`;
+}
+
+function useStairs(stairs) {
+    soundEngine.sfx.stairs();
+    currentFloor = stairs.targetFloor;
+    player.x = stairs.targetX;
+    player.y = stairs.targetY;
+    anim.rx = player.x;
+    anim.ry = player.y;
+    anim.moving = false;
+    anim.dust = [];
+    fx.fade = 0.65;
+    updateStats();
+    draw();
+}
+
+function enterBreakRoom() {
+    finished = false;
+    hideModal();
+    draw();
+}
+
+function showVictory() {
+    soundEngine.sfx.bonus();
+    showModal(
+        "☕ Félicitations !",
+        `<h2>Tu as terminé le parcours !</h2>
+         <p>Tu as franchi chaque cloison et porte de la zone 1 à la zone 10 via l'escalier en zone 5.</p>
+         <p>Score final : <strong>${score}</strong> points</p>
+         <p>Vies restantes : <strong>${lives}</strong></p>
+         <p>Bienvenue dans la salle de pause café !</p>`,
+        `<button class="main-button" onclick="enterBreakRoom()">☕ Aller discuter</button> <button class="main-button" onclick="restartGame()">Rejouer</button>`
+    );
+}
+
+const SM_W = 21, SM_H = 18;
+const smokeMap = (() => {
+    const m = Array.from({ length: SM_H }, () => Array(SM_W).fill("."));
+    for (let x = 0; x < SM_W; x++) { m[0][x] = "#"; m[SM_H - 1][x] = "#"; }
+    for (let y = 0; y < SM_H; y++) { m[y][0] = "#"; m[y][SM_W - 1] = "#"; }
+    const put = (t, pts) => pts.forEach(([x, y]) => { m[y][x] = t; });
+    put("g", [[1,1],[2,1],[1,2],[1,9],[1,10],[19,5],[19,6],[19,15],[19,16],[18,16],[1,15],[1,16],[2,16]]);
+    put("S", [14,15,16,17,18].flatMap(x => [[x,1],[x,2]]));
+    put("T", [[9,5],[10,5],[11,5]]);
+    put("B", [[3,6],[4,6],[16,8],[17,8]]);
+    put("P", [[2,9],[2,10],[3,10],[18,12],[18,13],[17,13],[7,13],[8,13]]);
+    put("C", [[6,9],[13,9],[5,14],[15,15]]);
+    put("K", [[12,12],[13,12]]);
+    m[SM_H - 1][10] = "D";
+    return m;
+})();
+const JEROME_PAL = { top: "#3f6fa8", shade: "#2f567f", cap: "#4a3322", pants: "#4b4f57", shoe: "#1c1c20" };
+const JER_LINES = ["Dis donc !", "Mes enfants…", "J’ai des photos !", "Attends-moi !"];
+let smokeBg = null;
+
+function smokeFree(x, y) {
+    const ch = smokeMap[y] && smokeMap[y][x];
+    return ch === "." || ch === "g";
+}
+
+function buildSmokeBg() {
+    smokeBg = document.createElement("canvas");
+    smokeBg.width = SM_W * T; smokeBg.height = SM_H * T;
+    const c = smokeBg.getContext("2d");
+    const R = (col, a, b, w, h) => { c.fillStyle = col; c.fillRect(a, b, w, h); };
+    const at = (x, y) => (smokeMap[y] && smokeMap[y][x]) || "#";
+    for (let y = 0; y < SM_H; y++) for (let x = 0; x < SM_W; x++) {
+        const ch = smokeMap[y][x], px = x * T, py = y * T;
+        if (ch === "#" || ch === "D") {
+            R("#9b5b47", px, py, T, T);
+            continue;
+        }
+        if (ch === "g") {
+            R("#7fae62", px, py, T, T);
+        } else {
+            R((x + y) % 2 ? "#a4aaa6" : "#aab0ac", px, py, T, T);
+        }
+        if (ch === "S") {
+            R("#5f7f95", px, py, T, T); R("#7ea1b8", px + 2, py + 2, T - 4, T - 4);
+            if (at(x, y + 1) !== "S") R("#3f5a6c", px, py + T - 4, T, 4);
+        } else if (ch === "T" || ch === "B" || ch === "K") {
+            R("#a8794a", px + 2, py + 4, T - 4, 24);
+        } else if (ch === "P") {
+            R("#3f8a3a", px + 5, py + 4, 22, 22);
+        } else if (ch === "C") {
+            R("#5f717b", px + 8, py + 8, 16, 19);
+        }
+    }
+}
+
+function smokePath(sx, sy, tx, ty) {
+    const prev = { [sx + "," + sy]: null }, q = [[sx, sy]];
+    while (q.length) {
+        const [x, y] = q.shift();
+        if (x === tx && y === ty) break;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = x + dx, ny = y + dy, k = nx + "," + ny;
+            if (k in prev || !smokeFree(nx, ny)) continue;
+            prev[k] = [x, y]; q.push([nx, ny]);
+        }
+    }
+    let cx = tx, cy = ty;
+    if (!((cx + "," + cy) in prev)) return null;
+    while (true) {
+        const p = prev[cx + "," + cy];
+        if (!p) return null;
+        if (p[0] === sx && p[1] === sy) return [cx - sx, cy - sy];
+        cx = p[0]; cy = p[1];
+    }
+}
+
+function startSmokeQuest() {
+    soundEngine.sfx.door();
+    smoke.saved = { x: player.x, y: player.y };
+    smoke.in = true; smoke.held = []; smoke.hintT = 0;
+    player.x = 10; player.y = 16;
+    Object.assign(anim, { rx: 10, ry: 16, dir: "up", moving: false, phase: 0, dust: [] });
+    Object.assign(jerome, { x: 4, y: 2, rx: 4, ry: 2, dir: "down", phase: 0, moving: false, visible: !smokeQuestResolved });
+    smoke.left = 20; smoke.bubble = 0; smoke.bubbleT = 2.2;
+    fx.fade = 1;
+    if (smokeQuestResolved) { smoke.state = "done"; draw(); return; }
+    smoke.state = "intro";
+    showModal("🚪 Salle bonus : l’arrière-cour",
+        `<p>Tu pousses la porte de service et tu débouches dans l’arrière-cour, côté fumeurs.</p>
+         <p>Jérôme de la compta veut te parler de ses enfants pendant 20 secondes !</p>`,
+        `<button class="main-button" onclick="beginSmokeChase()">Je me lance !</button>`);
+    draw();
+}
+
+function beginSmokeChase() {
+    hideModal();
+    smoke.state = "running";
+}
+
+function smokeStep(dx, dy) {
+    if (locked) return;
+    if (Math.hypot(player.x - anim.rx, player.y - anim.ry) > 0.45) return;
+    const nx = player.x + dx, ny = player.y + dy;
+    if (smokeMap[ny] && smokeMap[ny][nx] === "D") {
+        if (smoke.state === "done") leaveSmokeRoom();
+        else { soundEngine.sfx.bad(); smoke.hint = "🔒 Jérôme bloque la porte : esquive-le !"; smoke.hintT = 2; }
+        return;
+    }
+    if (!smokeFree(nx, ny)) return;
+    soundEngine.sfx.step();
+    player.x = nx; player.y = ny;
+    draw();
+}
+
+function smokeTick(dt) {
+    smoke.hintT = Math.max(0, smoke.hintT - dt);
+    if (smoke.held.length && !locked) {
+        const [dx, dy] = smoke.held[smoke.held.length - 1].split(",").map(Number);
+        smokeStep(dx, dy);
+    }
+    if (smoke.state !== "running") return;
+    smoke.left -= dt;
+    smoke.bubbleT -= dt;
+    if (smoke.bubbleT <= 0) { smoke.bubbleT = 2.2; smoke.bubble++; }
+    const speed = 5.6 + (20 - smoke.left) * 0.07;
+    let dx = jerome.x - jerome.rx, dy = jerome.y - jerome.ry, dist = Math.hypot(dx, dy);
+    if (dist < 0.001) {
+        jerome.rx = jerome.x; jerome.ry = jerome.y;
+        const st = smokePath(jerome.x, jerome.y, player.x, player.y);
+        if (st) { jerome.x += st[0]; jerome.y += st[1]; dx = st[0]; dy = st[1]; dist = 1; }
+    }
+    if (dist > 0.001) {
+        const step = Math.min(dist, speed * dt);
+        jerome.rx += dx / dist * step; jerome.ry += dy / dist * step;
+        jerome.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+        jerome.moving = true; jerome.phase += step * 4;
+    } else { jerome.moving = false; jerome.phase = 0; }
+    if (Math.hypot(jerome.rx - anim.rx, jerome.ry - anim.ry) < 0.7) resolveSmokeQuest(false);
+    else if (smoke.left <= 0) resolveSmokeQuest(true);
+}
+
+function resolveSmokeQuest(success) {
+    if (smoke.state !== "running") return;
+    smoke.state = "done"; smokeQuestResolved = true; smoke.held = [];
+    if (success) { soundEngine.sfx.bonus(); lives++; score += 20; jerome.visible = false; }
+    else {
+        soundEngine.sfx.bad();
+        lives = Math.max(0, lives - 1);
+        score = Math.floor(score / 2);
+    }
+    updateStats();
+    if (lives <= 0) {
+        triggerGameOverScreen();
+        return;
+    }
+    showModal("🚬 Fin de la pause clope",
+        success
+            ? "<p>🎉 Tu as échappé à Jérôme pendant 20 secondes ! +1 vie et +20 points.</p>"
+            : "<p>😱 Jérôme t’a rattrapé ! Tu perds 1 vie et la moitié de tes points.</p>",
+        `<button class="main-button" onclick="leaveSmokeRoom()">Retourner au rez-de-chaussée</button>`);
+}
+
+function leaveSmokeRoom() {
+    soundEngine.sfx.door();
+    hideModal();
+    smoke.in = false; smoke.held = [];
+    player.x = smoke.saved.x; player.y = smoke.saved.y;
+    Object.assign(anim, { rx: player.x, ry: player.y, dir: "down", moving: false, phase: 0, dust: [] });
+    fx.fade = 1;
+    draw();
+}
+
+function drawFade() {
+    if (fx.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fx.fade.toFixed(2)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+}
+
+function drawSmokeRoom() {
+    if (!smokeBg) buildSmokeBg();
+    ctx.drawImage(smokeBg, 0, 0);
+    const dx = 10 * T, dy = (SM_H - 1) * T, open = smoke.state === "done";
+    ctx.fillStyle = open ? "#4ad66d" : "#e0453a"; ctx.fillRect(dx + 10, dy + 4, 12, 8);
+    drawDust(0, 0);
+    const list = [[anim.ry, () => drawRunner(anim.rx * T, anim.ry * T)]];
+    if (jerome.visible) list.push([jerome.ry, () => drawRunner(jerome.rx * T, jerome.ry * T, jerome, JEROME_PAL)]);
+    list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
+
+    if (jerome.visible && smoke.state === "running") {
+        const txt = JER_LINES[smoke.bubble % JER_LINES.length];
+        ctx.font = "bold 12px Arial";
+        const w = ctx.measureText(txt).width + 14;
+        const bx = Math.max(4, Math.min(canvas.width - w - 4, jerome.rx * T + 16 - w / 2)), by = jerome.ry * T - 22;
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, by, w, 20);
+        ctx.fillStyle = "#263b35"; ctx.fillText(txt, bx + 7, by + 14);
+    }
+
+    const bw = 380, bx = (canvas.width - bw) / 2;
+    ctx.fillStyle = "rgba(20,30,28,0.85)"; ctx.fillRect(bx, 3, bw, 26);
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px Arial";
+    const head = smoke.state === "running" ? `🚬 Esquive Jérôme ! ${Math.ceil(Math.max(0, smoke.left))} s`
+        : smoke.state === "intro" ? "🚬 Pause clope : prépare-toi…"
+        : "🚬 Sortie en bas";
+    ctx.fillText(head, bx + 10, 21);
+    drawFade();
+}
+
+function move(dx, dy) {
+    if (smoke.in) return smokeStep(dx, dy);
+    if (locked || gameOver || finished) return;
+    if (Math.hypot(player.x - anim.rx, player.y - anim.ry) > 0.45) return;
+
+    const nx = player.x + dx;
+    const ny = player.y + dy;
+    if (nx < 0 || nx >= GRID_W || ny < 0 || ny >= GRID_H) return;
+
+    const m = getCurrentMap();
+    const tile = m[ny][nx];
+
+    const hitMachine = getMachineAt(nx, ny, currentFloor);
+    if (hitMachine) {
+        anim.dir = dx ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+        draw();
+        inspectMachine(hitMachine);
+        return;
+    }
+
+    if (isObstacle(nx, ny, currentFloor)) return;
+
+    if (currentFloor === 0) {
+        const ni = breakNpcs.findIndex(n => n.x === nx && n.y === ny);
+        if (ni >= 0) { talkTo(ni); return; }
+    }
+
+    if (tile === 1) return;
+
+    if (tile === 7) {
+        const spec = ROOM_SPECS.find(s => s.floor === currentFloor && s.stairs && s.stairs.x === nx && s.stairs.y === ny);
+        if (spec) {
+            if (!hygieneSolved[spec.id]) {
+                soundEngine.sfx.bad();
+                showModal(
+                    "🔒 Escalier verrouillé",
+                    `<p>Résous d'abord le problème d'hygiène de la zone ${spec.id + 1} pour emprunter l'escalier.</p>`,
+                    `<button class="main-button" onclick="hideModal()">Compris</button>`
+                );
+                return;
+            }
+            useStairs(spec.stairs);
+            return;
+        }
+    }
+
+    if (tile === 2) {
+        const index = getDoorIndexAt(nx, ny, currentFloor);
+        if (index >= 0 && !hygieneSolved[index]) {
+            soundEngine.sfx.bad();
+            showModal(
+                "🔒 Porte verrouillée",
+                `<p>Tu dois d'abord résoudre le problème d'hygiène de la zone ${index + 1} pour déverrouiller cette porte.</p>`,
+                `<button class="main-button" onclick="hideModal()">Compris</button>`
+            );
+            return;
+        }
+        if (index >= 0 && !opened[index]) {
+            activeQuestion = index;
+            openQuestion(index);
+            return;
+        }
+    }
+
+    if (tile === 9) {
+        startSmokeQuest();
+        return;
+    }
+
+    if (tile === 8) {
+        const index = getDoorIndexAt(nx, ny, currentFloor);
+        if (index >= 0 && !hygieneSolved[index]) {
+            soundEngine.sfx.bad();
+            showModal(
+                "🔒 Accès verrouillé",
+                `<p>Résous d'abord le problème d'hygiène de la zone ${index + 1}.</p>`,
+                `<button class="main-button" onclick="hideModal()">Compris</button>`
+            );
+            return;
+        }
+        if (index >= 0 && !opened[index]) {
+            activeQuestion = index;
+            openQuestion(index);
+            return;
+        }
+        player.x = nx;
+        player.y = ny;
+        draw();
+        if (!victoryDone) {
+            victoryDone = true;
+            finished = true;
+            showVictory();
+        }
+        return;
+    }
+
+    const oldX = player.x;
+    const oldY = player.y;
+
+    player.x = nx;
+    player.y = ny;
+    soundEngine.sfx.step();
+
+    if (tile === 6) {
+        const bZone = getBonusZoneAt(nx, ny, currentFloor);
+        if (bZone >= 0 && !bonusCollected[bZone]) {
+            draw();
+            collectCuldesacBonus(bZone);
+            return;
+        }
+    }
+
+    if (tile === 3 || tile === 4 || tile === 5) {
+        triggerTrap(tile, oldX, oldY);
+        draw();
+        return;
+    }
+
+    const hygieneZone = ROOM_SPECS.findIndex(spec =>
+        spec.floor === currentFloor && spec.marker[0] === nx && spec.marker[1] === ny
+    );
+    if (hygieneZone >= 0 && !hygieneSolved[hygieneZone]) {
+        draw();
+        openHygieneProblem(hygieneZone);
+        return;
+    }
+
+    draw();
+}
+
+canvas.addEventListener("click", (event) => {
+    if (smoke.in || locked || gameOver || finished) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clickPxX = (event.clientX - rect.left) * scaleX;
+    const clickPxY = (event.clientY - rect.top) * scaleY;
+
+    const camPxX = Math.round(Math.max(0, Math.min(GRID_W - VIEW_COLS, anim.rx - 10)) * T);
+    const camPxY = Math.round(Math.max(0, Math.min(GRID_H - VIEW_ROWS, anim.ry - 8)) * T);
+
+    const mapX = Math.floor((clickPxX + camPxX) / T);
+    const mapY = Math.floor((clickPxY + camPxY) / T);
+
+    const machine = getMachineAt(mapX, mapY, currentFloor);
+    if (machine) {
+        inspectMachine(machine);
+    }
+});
+
+function getRoomAt(x, y, fl = currentFloor) {
+    return ROOM_SPECS.find(s => s.floor === fl && x >= s.x1 && x <= s.x2 && y >= s.y1 && y <= s.y2);
+}
+
+function drawGroundTile(px, py, mapX, mapY) {
+    const rm = getRoomAt(mapX, mapY, currentFloor);
+    const zType = rm ? rm.zoneType : "dispatch";
+
+    let base = "#9eafb0", top = "#c2cfcc", bevel = "#8a9c9e";
+    if (zType === "cold") {
+        base = "#95b0bc"; top = "#c3d8e2"; bevel = "#7d9aa8";
+    } else if (zType === "allergen") {
+        base = "#b3a89e"; top = "#d6cdc3"; bevel = "#998e84";
+    } else if (zType === "sas") {
+        base = "#96b3ad"; top = "#c2dbd5"; bevel = "#7b9b94";
+    }
+
+    ctx.fillStyle = base;
+    ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = top;
+    ctx.fillRect(px + 2, py + 2, 27, 27);
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.fillRect(px + 3, py + 3, 10, 3);
+    ctx.fillStyle = bevel;
+    ctx.fillRect(px + 28, py + 3, 2, 27);
+    ctx.fillRect(px + 3, py + 28, 27, 2);
+
+    ctx.strokeStyle = "rgba(38,59,61,.28)";
+    ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+}
+
+function drawWallTile(px, py) {
+    ctx.fillStyle = "#34484c";
+    ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = "#6c8286";
+    ctx.fillRect(px + 2, py + 2, 28, 24);
+    ctx.fillStyle = "#8ca1a5";
+    ctx.fillRect(px + 2, py + 2, 28, 3);
+    ctx.fillStyle = "#dfae3c";
+    ctx.fillRect(px + 2, py + 26, 28, 4);
+    ctx.fillStyle = "#b88724";
+    ctx.fillRect(px + 2, py + 29, 28, 1);
+    ctx.fillStyle = "#4c6165";
+    ctx.fillRect(px + 5, py + 12, 2, 2);
+    ctx.fillRect(px + 25, py + 12, 2, 2);
+
+    ctx.strokeStyle = "#223537";
+    ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+}
+
+function drawDoor(px, py) {
+    ctx.fillStyle = "#4b3120";
+    ctx.fillRect(px + 4, py + 1, 24, 30);
+    ctx.fillStyle = "#b87a3d";
+    ctx.fillRect(px + 7, py + 3, 18, 27);
+    ctx.fillStyle = "#cf9253";
+    ctx.fillRect(px + 9, py + 5, 14, 10);
+    ctx.fillRect(px + 9, py + 17, 14, 11);
+    ctx.fillStyle = "#f8df8d";
+    ctx.fillRect(px + 20, py + 16, 3, 3);
+}
+
+function drawPadlock(px, py) {
+    ctx.strokeStyle = "#d9dce0";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px + 16.5, py + 13, 4, Math.PI, 0);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#493b2c";
+    ctx.fillRect(px + 11, py + 13, 11, 12);
+    ctx.fillStyle = "#f7dc83";
+    ctx.fillRect(px + 15, py + 17, 3, 5);
+}
+
+function drawBonusTile(px, py, collected) {
+    const cx = px + T / 2;
+    const cy = py + T / 2;
+    ctx.fillStyle = collected ? "rgba(80, 120, 95, 0.25)" : "rgba(244, 206, 105, 0.35)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(collected ? "✓" : "🎁", cx, cy);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+}
+
+function drawStairsTile(px, py) {
+    ctx.fillStyle = "#3c5464";
+    ctx.fillRect(px + 3, py + 3, T - 6, T - 6);
+    ctx.strokeStyle = "#f7dc83";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 4, py + 4, T - 8, T - 8);
+    ctx.font = "16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🪜", px + T / 2, py + T / 2 + 1);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.lineWidth = 1;
+}
+
+function drawFinalDoor(px, py) {
+    ctx.fillStyle = "#2b523b";
+    ctx.fillRect(px + 3, py + 2, 26, 30);
+    ctx.fillStyle = "#e4c66f";
+    ctx.fillRect(px + 6, py + 4, 20, 26);
+    ctx.fillStyle = "#fff8df";
+    ctx.fillRect(px + 11, py + 12, 10, 9);
+    ctx.fillStyle = "#8b6926";
+    ctx.fillRect(px + 13, py + 15, 6, 1);
+    ctx.fillRect(px + 13, py + 18, 4, 1);
+}
+
+function drawObstacle(px, py, type, wTiles = 1, hTiles = 1, obstacle = null) {
+    const pw = wTiles * T;
+    const ph = hTiles * T;
+
+    ctx.fillStyle = "rgba(25, 42, 44, 0.35)";
+    ctx.fillRect(px + 4, py + ph - 7, pw - 8, 5);
+
+    const x = px + 4;
+    const y = py + 4;
+    const w = pw - 8;
+    const h = ph - 10;
+
+    if (type === "wash_sas") {
+        ctx.fillStyle = "#67848a";
+        ctx.fillRect(x, y + Math.round(h * 0.28), w, Math.round(h * 0.72));
+        ctx.fillStyle = "#b7cdd1";
+        ctx.fillRect(x + 2, y + Math.round(h * 0.34), w - 4, Math.max(5, Math.round(h * 0.24)));
+        ctx.fillStyle = "#439ec7";
+        ctx.fillRect(x + 6, y + Math.round(h * 0.38), w - 12, Math.max(3, Math.round(h * 0.14)));
+        const tapX = x + Math.round(w * 0.5) - 2;
+        ctx.fillStyle = "#89a3a8";
+        ctx.fillRect(tapX, y + 1, 4, Math.max(6, Math.round(h * 0.3)));
+        ctx.fillStyle = "#56b7e0";
+        ctx.fillRect(tapX + 1, y + Math.max(5, Math.round(h * 0.25)), 2, 4);
+    } else if (type === "prep_line") {
+        ctx.fillStyle = "#5f767b";
+        ctx.fillRect(x, y + Math.round(h * 0.35), w, Math.round(h * 0.65));
+        ctx.fillStyle = "#c9d6d8";
+        ctx.fillRect(x + 1, y + Math.round(h * 0.22), w - 2, 5);
+        ctx.fillStyle = "#e5b869";
+        ctx.fillRect(x + 4, y + Math.round(h * 0.24), Math.min(14, w - 16), 3);
+        ctx.fillStyle = "#d94f3d";
+        ctx.fillRect(x + w - 8, y + 2, 4, 5);
+    } else if (type === "cold_unit") {
+        ctx.fillStyle = "#365c73";
+        ctx.fillRect(x + 1, y + 1, w - 2, h - 1);
+        ctx.fillStyle = "#97c7dc";
+        ctx.fillRect(x + 4, y + 4, w - 8, Math.max(8, Math.round(h * 0.5)));
+        ctx.fillStyle = "#d9f0fa";
+        ctx.fillRect(x + 7, y + 7, Math.max(5, Math.round((w - 18) * 0.4)), Math.max(5, Math.round(h * 0.3)));
+        ctx.fillStyle = "#48d1cc";
+        ctx.fillRect(x + 5, y + h - 6, w - 10, 3);
+    } else if (type === "steam_kettle") {
+        ctx.fillStyle = "#a8b6ba";
+        ctx.fillRect(x + 2, y + Math.round(h * 0.35), w - 4, Math.round(h * 0.65));
+        ctx.fillStyle = "#7c8d92";
+        ctx.fillRect(x + 2, y + h - 6, w - 4, 5);
+        ctx.fillStyle = "#e46b3b";
+        ctx.fillRect(x + Math.round(w * 0.35), y + Math.round(h * 0.58), Math.max(8, Math.round(w * 0.3)), 4);
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.fillRect(x + Math.round(w * 0.28), y + 2, 4, 6);
+        ctx.fillRect(x + Math.round(w * 0.58), y, 4, 7);
+    } else if (type === "allergen_station") {
+        ctx.fillStyle = "#8f3c20";
+        ctx.fillRect(x + 1, y + 3, w - 2, h - 3);
+        ctx.fillStyle = "#e87838";
+        ctx.fillRect(x + 3, y + 5, w - 6, h - 7);
+        ctx.fillStyle = "#f7dc83";
+        ctx.fillRect(x + 3, y + Math.round(h * 0.45), w - 6, 4);
+    } else if (type === "pack_line") {
+        ctx.fillStyle = "#4e6770";
+        ctx.fillRect(x + 1, y + Math.round(h * 0.3), w - 2, Math.round(h * 0.7));
+        ctx.fillStyle = "#8fb3be";
+        ctx.fillRect(x + 3, y + 2, Math.max(12, Math.round(w * 0.55)), 6);
+        ctx.fillStyle = "#f4ce69";
+        ctx.fillRect(x + 5, y + Math.round(h * 0.54), w - 10, Math.max(6, Math.round(h * 0.28)));
+    } else if (type === "cold_rack") {
+        ctx.fillStyle = "#3f5e70";
+        ctx.fillRect(x + 1, y + 2, w - 2, h - 2);
+        const shelf1 = y + Math.round(h * 0.25);
+        const shelf2 = y + Math.round(h * 0.62);
+        ctx.fillStyle = "#7da8bd";
+        ctx.fillRect(x + 2, shelf1, w - 4, 6);
+        ctx.fillRect(x + 2, shelf2, w - 4, 6);
+        ctx.fillStyle = "#d9eef7";
+        ctx.fillRect(x + 5, shelf1 + 1, Math.min(12, w - 12), 4);
+        ctx.fillRect(x + Math.max(5, w - 15), shelf2 + 1, Math.min(10, w - 10), 4);
+    } else if (type === "label_printer") {
+        ctx.fillStyle = "#52636b";
+        ctx.fillRect(x + 2, y + Math.round(h * 0.38), w - 4, Math.round(h * 0.62));
+        ctx.fillStyle = "#fff9e6";
+        ctx.fillRect(x + Math.round(w * 0.25), y + 2, Math.max(10, Math.round(w * 0.5)), 8);
+        ctx.fillStyle = "#327b45";
+        ctx.fillRect(x + Math.round(w * 0.32), y + 4, Math.max(6, Math.round(w * 0.36)), 3);
+        ctx.fillStyle = "#f4ce69";
+        ctx.fillRect(x + 5, y + Math.round(h * 0.6), 6, 5);
+    } else if (type === "qa_bench") {
+        ctx.fillStyle = "#5a6f75";
+        ctx.fillRect(x + 1, y + Math.round(h * 0.48), w - 2, Math.round(h * 0.52));
+        ctx.fillStyle = "#2b3e42";
+        ctx.fillRect(x + Math.round(w * 0.22), y + 2, Math.max(14, Math.round(w * 0.56)), Math.max(8, Math.round(h * 0.38)));
+        ctx.fillStyle = "#6ee79c";
+        ctx.fillRect(x + Math.round(w * 0.28), y + 4, Math.max(10, Math.round(w * 0.44)), Math.max(5, Math.round(h * 0.22)));
+    } else if (type === "dispatch_dock") {
+        ctx.fillStyle = "#785332";
+        ctx.fillRect(x + 1, y + h - 7, w - 2, 7);
+        ctx.fillStyle = "#c99b63";
+        ctx.fillRect(x + 3, y + Math.round(h * 0.32), Math.max(10, Math.round(w * 0.42)), Math.max(8, Math.round(h * 0.42)));
+        ctx.fillRect(x + Math.round(w * 0.5), y + Math.round(h * 0.42), Math.max(10, Math.round(w * 0.42)), Math.max(7, Math.round(h * 0.32)));
+        ctx.fillStyle = "#688287";
+        ctx.fillRect(x + 2, y + h - 9, w - 4, 2);
+    }
+
+    if (obstacle) {
+        const cx = obstacle.x + wTiles / 2;
+        const cy = obstacle.y + hTiles / 2;
+        if (Math.hypot(cx - (anim.rx + 0.5), cy - (anim.ry + 0.5)) < 3.6) {
+            const inspected = !!inspectedMachines[`${obstacle.floor}-${obstacle.type}`];
+            const label = inspected ? "ℹ️ Infos" : "🔍 Rôle (+3)";
+            ctx.font = "bold 10px Arial";
+            const bw = ctx.measureText(label).width + 8;
+            const bx = Math.round(px + pw / 2 - bw / 2);
+            const by = Math.round(py - 12);
+            ctx.fillStyle = inspected ? "rgba(38, 66, 56, 0.88)" : "rgba(24, 42, 46, 0.92)";
+            ctx.fillRect(bx, by, bw, 14);
+            ctx.fillStyle = inspected ? "#b6d88b" : "#f7dc83";
+            ctx.fillText(label, bx + 4, by + 10);
+        }
+    }
+}
+
+function drawHygieneMarker(screenX, screenY, solved) {
+    const cx = screenX + T / 2;
+    const cy = screenY + T / 2;
+
+    ctx.fillStyle = solved ? "#2e9b55" : "#d83d32";
+    ctx.strokeStyle = "#fff4d2";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 3, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(solved ? "✓" : "!", cx, cy - 3);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.lineWidth = 1;
+}
+
+function drawZoneSignages(cameraX, cameraY) {
+    ROOM_SPECS.filter(s => s.floor === currentFloor).forEach((s) => {
+        const sx = (s.x1 - cameraX) * T + 4;
+        const sy = (s.y1 - cameraY) * T + 4;
+        if (sx < -160 || sx > canvas.width || sy < -30 || sy > canvas.height) return;
+        ctx.font = "bold 9px Arial";
+        const w = ctx.measureText(s.label).width + 8;
+        ctx.fillStyle = "rgba(24, 54, 46, 0.82)";
+        ctx.fillRect(sx, sy, w, 13);
+        ctx.fillStyle = "#f4edcf";
+        ctx.fillText(s.label, sx + 4, sy + 9);
+    });
+}
+
+function draw() {
+    drawScene();
+    if (!anim.raf) { anim.last = performance.now(); anim.raf = requestAnimationFrame(animLoop); }
+}
+
+function animLoop(t) {
+    try {
+        const dt = Math.min(0.05, (t - anim.last) / 1000 || 0.016);
+        anim.last = t;
+        if (fx.fade > 0) fx.fade = Math.max(0, fx.fade - dt * 2.5);
+        if (smoke.in) smokeTick(dt); else crewTick(dt);
+        const dx = player.x - anim.rx, dy = player.y - anim.ry;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.6) {
+            anim.rx = player.x; anim.ry = player.y; anim.moving = false;
+        } else if (dist > 0.001) {
+            const step = Math.min(dist, 8 * dt);
+            anim.rx += dx / dist * step;
+            anim.ry += dy / dist * step;
+            anim.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+            anim.moving = true;
+            anim.phase += step * 4;
+            anim.dustT -= dt;
+            if (anim.dustT <= 0) {
+                anim.dustT = 0.06;
+                const back = { left: 0.2, right: -0.2, up: 0, down: 0 }[anim.dir];
+                anim.dust.push({ x: anim.rx + 0.5 + back, y: anim.ry + 0.9, vx: (Math.random() - 0.5) * 0.6 + back, vy: -Math.random() * 0.5, life: 0.35, max: 0.35 });
+            }
+        } else {
+            anim.rx = player.x; anim.ry = player.y; anim.moving = false; anim.phase = 0;
+        }
+        anim.dust.forEach(d => { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; });
+        anim.dust = anim.dust.filter(d => d.life > 0);
+        const busy = anim.moving || anim.dust.length || smoke.in || fx.fade > 0;
+        if (busy || t - (anim.lastDraw || 0) >= 33) { anim.lastDraw = t; drawScene(); }
+    } catch (err) {
+        console.error(err);
+    }
+    anim.raf = requestAnimationFrame(animLoop);
+}
+
+function drawDust(cx, cy) {
+    anim.dust.forEach(d => {
+        const a = d.life / d.max, sz = Math.round(2 + (1 - a) * 3);
+        ctx.fillStyle = `rgba(240,244,238,${(a * 0.75).toFixed(2)})`;
+        ctx.fillRect(Math.round((d.x - cx) * T - sz / 2), Math.round((d.y - cy) * T - sz / 2), sz, sz);
+    });
+}
+
+function drawRunner(x, y, st = anim, pal = {}) {
+    const m = st.moving, s = m ? Math.sin(st.phase) : 0;
+    const B = m ? Math.round(-Math.abs(Math.cos(st.phase)) * 2) : 0;
+    const dir = st.dir, SK = "#e7b28a", WH = pal.top || "#f7f8ee", SH = pal.shade || "#d6e0d9", CAP = pal.cap || "#f7f8ee",
+          PT = pal.pants || "#405c6a", BT = pal.shoe || "#263b3d";
+    const R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(a, b, w, h); };
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    R("rgba(50,70,75,0.55)", 8 - B, 27, 16 + 2 * B, 3);
+    if (dir === "left") { ctx.translate(32, 0); ctx.scale(-1, 1); }
+    ctx.translate(0, B);
+    const la = Math.round(Math.max(0, s) * 3), lb = Math.round(Math.max(0, -s) * 3);
+    const as = Math.round(s * 2);
+
+    if (dir === "left" || dir === "right") {
+        const d = Math.round(s * 4);
+        R(SH, 14 - d, 14, 4, 7); R(SK, 14 - d, 21, 4, 2);
+        R(PT, 13 - d, 23, 4, 4 - lb); R(BT, 13 - d, 27 - lb, 6, 2);
+        R(WH, 12, 13, 9, 10);
+        R(PT, 13 + d, 23, 4, 4 - la); R(BT, 13 + d, 27 - la, 6, 2);
+        R(SK, 13, 6, 9, 7); R(CAP, 10, 1, 13, 6);
+        R("#ffffff", 18, 8, 2, 2); R("#263b35", 19, 9, 1, 1);
+    } else {
+        const back = dir === "up";
+        R(PT, 11, 23, 4, 4 - la); R(BT, 10, 27 - la, 6, 2);
+        R(PT, 18, 23, 4, 4 - lb); R(BT, 17, 27 - lb, 6, 2);
+        R(WH, 7, 14 + as, 4, 7); R(SK, 7, 21 + as, 4, 2);
+        R(WH, 21, 14 - as, 4, 7); R(SK, 21, 21 - as, 4, 2);
+        R(WH, 10, 13, 12, 10);
+        if (back) {
+            R(CAP, 9, 1, 14, 11);
+        } else {
+            R(SK, 11, 5, 10, 8); R(CAP, 9, 2, 14, 5);
+            R("#ffffff", 12, 8, 2, 2); R("#ffffff", 18, 8, 2, 2);
+            R("#263b35", 13, 9, 1, 1); R("#263b35", 19, 9, 1, 1);
+        }
+    }
+    ctx.restore();
+}
+
+function drawScene() {
+    try {
+        if (smoke.in) { drawSmokeRoom(); return; }
+        ctx.fillStyle = "#2b4442";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const m = getCurrentMap();
+        const camPxX = Math.round(Math.max(0, Math.min(GRID_W - VIEW_COLS, anim.rx - 10)) * T);
+        const camPxY = Math.round(Math.max(0, Math.min(GRID_H - VIEW_ROWS, anim.ry - 8)) * T);
+        const cameraX = camPxX / T, cameraY = camPxY / T;
+        const x0 = Math.floor(camPxX / T), y0 = Math.floor(camPxY / T);
+
+        for (let y = 0; y < VIEW_ROWS; y++) {
+            for (let x = 0; x < VIEW_COLS; x++) {
+                const mapX = x + x0;
+                const mapY = y + y0;
+                if (mapX < 0 || mapX >= GRID_W || mapY < 0 || mapY >= GRID_H || !m[mapY]) continue;
+                const tile = m[mapY][mapX];
+                const px = mapX * T - camPxX;
+                const py = mapY * T - camPxY;
+
+                if (tile === 1) {
+                    drawWallTile(px, py);
+                } else {
+                    drawGroundTile(px, py, mapX, mapY);
+                }
+
+                if (tile === 2) {
+                    const doorIndex = getDoorIndexAt(mapX, mapY, currentFloor);
+                    drawDoor(px, py);
+                    if (doorIndex >= 0 && !hygieneSolved[doorIndex]) {
+                        drawPadlock(px, py);
+                    }
+                }
+                if (tile === 6) {
+                    const bZone = getBonusZoneAt(mapX, mapY, currentFloor);
+                    drawBonusTile(px, py, bZone >= 0 && bonusCollected[bZone]);
+                }
+                if (tile === 7) {
+                    drawStairsTile(px, py);
+                }
+                if (tile === 8) {
+                    drawFinalDoor(px, py);
+                    const doorIndex = getDoorIndexAt(mapX, mapY, currentFloor);
+                    if (doorIndex >= 0 && !hygieneSolved[doorIndex]) {
+                        drawPadlock(px, py);
+                    }
+                }
+                if (tile === 9) {
+                    drawDoor(px, py);
+                    ctx.fillStyle = "#fff2bd";
+                    ctx.font = "bold 10px Arial";
+                    ctx.fillText("🚬", px + 8, py + 18);
+                }
+            }
+        }
+
+        obstacles.filter(o => o.floor === currentFloor).forEach(obstacle => {
+            const col = obstacle.type === "colleague" && obstacle.job;
+            const sx = ((col ? obstacle.rx : obstacle.x) - cameraX) * T;
+            const sy = ((col ? obstacle.ry : obstacle.y) - cameraY) * T;
+            const wTiles = obstacle.w || 1;
+            const hTiles = obstacle.h || 1;
+            if (sx > -wTiles * T && sx < canvas.width && sy > -hTiles * T && sy < canvas.height) {
+                if (col) drawColleague(obstacle, Math.round(sx), Math.round(sy));
+                else drawObstacle(sx, sy, obstacle.type, wTiles, hTiles, obstacle);
+            }
+        });
+
+        drawBreakNpcs(cameraX, cameraY);
+        drawZoneSignages(cameraX, cameraY);
+
+        ROOM_SPECS.filter(s => s.floor === currentFloor).forEach((spec) => {
+            const [markerX, markerY] = spec.marker;
+            const sx = (markerX - cameraX) * T;
+            const sy = (markerY - cameraY) * T;
+            if (sx > -T && sx < canvas.width && sy > -T && sy < canvas.height) {
+                drawHygieneMarker(sx, sy, hygieneSolved[spec.id]);
+            }
+        });
+
+        drawDust(cameraX, cameraY);
+        drawRunner((anim.rx - cameraX) * T, (anim.ry - cameraY) * T);
+
+        ctx.fillStyle = "rgba(20, 30, 28, 0.82)";
+        ctx.fillRect(canvas.width - 156, 6, 150, 22);
+        ctx.fillStyle = "#f7dc83";
+        ctx.font = "bold 11px Arial";
+        ctx.fillText(currentFloor === 1 ? "🏢 1er étage (Zones 1–5)" : "🏢 Rez-de-chaussée (Zones 6–10)", canvas.width - 148, 21);
+
+        drawFade();
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+const KEYMAP = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0], z: [0,-1], s: [0,1], q: [-1,0], d: [1,0], w: [0,-1], a: [-1,0] };
+function keyDir(e) { return KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key]; }
+document.addEventListener("keydown", event => {
+    const d = keyDir(event);
+    if (!d) return;
+    event.preventDefault();
+    if (!anim.moving) anim.dir = d[0] ? (d[0] > 0 ? "right" : "left") : (d[1] > 0 ? "down" : "up");
+    if (smoke.in) { const k = d.join(); if (!smoke.held.includes(k)) smoke.held.push(k); }
+    move(d[0], d[1]);
+});
+document.addEventListener("keyup", event => {
+    const d = keyDir(event);
+    if (d) smoke.held = smoke.held.filter(k => k !== d.join());
+});
+window.addEventListener("blur", () => { smoke.held = []; });
+
+function restartGame() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    if (gameOverTimeout) {
+        clearTimeout(gameOverTimeout);
+        gameOverTimeout = null;
+    }
+    smoke.in = false; smoke.state = "idle"; smoke.held = [];
+    smokeQuestResolved = false;
+
+    currentFloor = 1;
+    score = 0;
+    lives = 3;
+    keys = 0;
+    activeQuestion = -1;
+    opened = Array(10).fill(false);
+    hygieneSolved = Array(10).fill(false);
+    bonusCollected = Array(10).fill(false);
+    inspectedMachines = {};
+    activeHygieneZone = -1;
+    gameOver = false;
+    finished = false;
+    victoryDone = false;
+    locked = false;
+    currentTrap = null;
+
+    player.x = 2;
+    player.y = 2;
+    anim.rx = 2;
+    anim.ry = 2;
+
+    buildMap();
+    updateStats();
+    hideModal();
+    draw();
+}
+
+buildMap();
+updateStats();
+draw();
+</script>
+</body>
+</html>
